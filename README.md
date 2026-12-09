@@ -12,7 +12,11 @@ Tested on Omarchy 4.6.0.
 |---|---|
 | ![App switcher](screenshots/switcher-closeup.png) | ![Dock](screenshots/dock.png) |
 
-More: [app switcher over the full desktop](screenshots/app-switcher.jpg).
+| Right-click desktop menu |
+|---|
+| ![Desktop menu](screenshots/desktop-menu.png) |
+
+More: [app switcher over the full desktop](screenshots/app-switcher.jpg), [desktop menu over the full desktop](screenshots/desktop-menu.jpg).
 
 | Glass Coast palette | Clean Slate palette |
 |---|---|
