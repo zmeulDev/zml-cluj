@@ -6,6 +6,14 @@ open-app dots under the dock, and floating windows.
 
 Tested on Omarchy 4.6.0.
 
+![Desktop with the Glass Coast theme, floating windows and the dock](screenshots/desktop.jpg)
+
+| Super+Tab app switcher | Dock with open-app dots |
+|---|---|
+| ![App switcher](screenshots/switcher-closeup.png) | ![Dock](screenshots/dock.png) |
+
+More: [app switcher over the full desktop](screenshots/app-switcher.jpg).
+
 ## What you get
 
 | Part | What it does |
@@ -31,7 +39,7 @@ Tested on Omarchy 4.6.0.
 ## Install
 
 ```bash
-git clone https://github.com/<you>/zml-cluj.git
+git clone https://github.com/zmeulDev/zml-cluj.git
 cd zml-cluj
 ./install.sh
 ```
