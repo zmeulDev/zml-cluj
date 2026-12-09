@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "zml.dock-dots",
+  "name": "Dock dots",
+  "version": "1.0.0",
+  "author": "zml",
+  "description": "macOS-style dots under the dock: a dot for each open app, an accent pill for the focused one",
+  "kinds": [
+    "service"
+  ],
+  "entryPoints": {
+    "service": "DockDots.qml"
+  }
+}

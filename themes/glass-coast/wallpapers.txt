@@ -1,0 +1,5 @@
+# <file name in backgrounds/>  <source URL (wallhaven.cc)>
+1-coastline.jpg     https://w.wallhaven.cc/full/y8/wallhaven-y8dz6k.jpg
+2-alpine-lake.jpg   https://w.wallhaven.cc/full/73/wallhaven-732er9.jpg
+3-dunes.jpg         https://w.wallhaven.cc/full/g7/wallhaven-g7rdzq.jpg
+4-coastal-arch.jpg  https://w.wallhaven.cc/full/w8/wallhaven-w8o7gr.jpg
