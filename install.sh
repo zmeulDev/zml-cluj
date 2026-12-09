@@ -1,0 +1,215 @@
+#!/usr/bin/env bash
+# zml-cluj: a macOS-style setup for Omarchy.
+# Installs the Glass Coast (and Clean Slate) themes, the Squircle icon set,
+# a macOS-style menu bar, a Super+Tab app switcher, open-app dots under the
+# dock, and the matching dock, window and keybinding settings.
+#
+# Usage: ./install.sh [options]
+#   --theme <glass-coast|clean-slate>  Theme to switch to (default: glass-coast)
+#   --no-text-size        Keep the current text size (default sets 13)
+#   --no-floating         Keep the current window layout (default: floating)
+#   --keep-workspace-keys Keep Super+number workspace bindings
+#   --no-bar              Leave the top bar layout alone
+#   --whitesur            Use macOS Big Sur-style WhiteSur icons instead of
+#                         Squircle (downloads WhiteSur from GitHub, ~200 MB)
+#   -h, --help            Show this help
+#
+# Everything it changes is backed up first to
+# ~/.local/state/zml-cluj/backup-<timestamp>/ (see uninstall.sh).
+
+set -euo pipefail
+
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+THEME="glass-coast"
+SET_TEXT_SIZE=1
+SET_FLOATING=1
+KEEP_WORKSPACE_KEYS=0
+SET_BAR=1
+WHITESUR=0
+
+while (( $# )); do
+  case "$1" in
+    --theme) THEME="${2:?--theme needs a value}"; shift ;;
+    --no-text-size) SET_TEXT_SIZE=0 ;;
+    --no-floating) SET_FLOATING=0 ;;
+    --keep-workspace-keys) KEEP_WORKSPACE_KEYS=1 ;;
+    --no-bar) SET_BAR=0 ;;
+    --whitesur) WHITESUR=1 ;;
+    -h|--help) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "Unknown option: $1" >&2; exit 1 ;;
+  esac
+  shift
+done
+
+say() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
+warn() { printf '\033[1;33m!!\033[0m %s\n' "$*" >&2; }
+
+# --- Checks -------------------------------------------------------------------
+for cmd in omarchy omarchy-shell hyprctl jq python3 curl magick; do
+  command -v "$cmd" >/dev/null || { echo "Missing required command: $cmd" >&2; exit 1; }
+done
+[[ -d $REPO/themes/$THEME ]] || { echo "Unknown theme: $THEME (glass-coast or clean-slate)" >&2; exit 1; }
+OMARCHY_PATH="${OMARCHY_PATH:-/usr/share/omarchy}"
+[[ -d $OMARCHY_PATH/icons/papercraft ]] || { echo "Omarchy's Papercraft icons not found in $OMARCHY_PATH/icons" >&2; exit 1; }
+[[ -f $OMARCHY_PATH/shell/plugins/dock/DockModel.js ]] || warn "Omarchy's dock model not found; the dock dots plugin may not load."
+
+CONFIG="$HOME/.config/omarchy"
+SHELL_JSON="$CONFIG/shell.json"
+BINDINGS="$HOME/.config/hypr/bindings.lua"
+BACKUP="$HOME/.local/state/zml-cluj/backup-$(date +%Y%m%d-%H%M%S)"
+mkdir -p "$BACKUP"
+
+# --- Backups --------------------------------------------------------------------
+say "Backing up current settings to $BACKUP"
+[[ -f $SHELL_JSON ]] && cp -a "$SHELL_JSON" "$BACKUP/shell.json"
+[[ -f $BINDINGS ]] && cp -a "$BINDINGS" "$BACKUP/bindings.lua"
+[[ -f $HOME/.config/hypr/looknfeel.lua ]] && cp -a "$HOME/.config/hypr/looknfeel.lua" "$BACKUP/looknfeel.lua"
+[[ -f $HOME/.config/hypr/hyprland.lua ]] && cp -a "$HOME/.config/hypr/hyprland.lua" "$BACKUP/hyprland.lua"
+{
+  echo "theme=$(omarchy theme current 2>/dev/null || true)"
+  echo "icons=$(omarchy icons current 2>/dev/null || true)"
+  echo "layout=$(omarchy hyprland workspace layout default 2>/dev/null || true)"
+  echo "corners=$(omarchy hyprland corners 2>/dev/null || true)"
+  echo "text_size=$(omarchy display text size 2>/dev/null | sed -n 's/^text size: \([0-9]*\).*/\1/p')"
+} >"$BACKUP/settings.env"
+ln -sfn "$BACKUP" "$HOME/.local/state/zml-cluj/latest"
+
+# --- Themes ----------------------------------------------------------------------
+install_theme() {
+  local slug="$1" dir="$CONFIG/themes/$1"
+  say "Installing theme $slug"
+  mkdir -p "$dir/backgrounds"
+  cp "$REPO/themes/$slug/colors.toml" "$dir/colors.toml"
+  local tmp; tmp="$(mktemp -d)"
+  while read -r name url; do
+    [[ -z $name || $name == \#* ]] && continue
+    [[ -f $dir/backgrounds/$name ]] && continue
+    echo "    downloading $name"
+    if curl -fsSL --max-time 120 "$url" -o "$tmp/src"; then
+      # Keep wallpapers at most 4K, as JPEG.
+      magick "$tmp/src" -resize '3840x2160>' -quality 90 "$dir/backgrounds/$name"
+    else
+      warn "could not download $url; add a wallpaper to $dir/backgrounds/ yourself"
+    fi
+  done <"$REPO/themes/$slug/wallpapers.txt"
+  rm -rf "$tmp"
+}
+install_theme glass-coast
+install_theme clean-slate
+
+# --- Icons --------------------------------------------------------------------------
+say "Generating the Squircle icon set"
+python3 -I "$REPO/icons/make_squircle.py" "$CONFIG/icons/squircle"
+ICON_SET="squircle"
+
+if (( WHITESUR )); then
+  # WhiteSur is installed for this user only (no root), from its upstream repo.
+  if [[ ! -d $HOME/.local/share/icons/WhiteSur && ! -d /usr/share/icons/WhiteSur ]]; then
+    say "Downloading and installing the WhiteSur icon theme"
+    command -v git >/dev/null || { echo "git is needed for --whitesur" >&2; exit 1; }
+    src="$(mktemp -d)"
+    git clone -q --depth 1 https://github.com/vinceliuice/WhiteSur-icon-theme.git "$src/WhiteSur-icon-theme"
+    bash "$src/WhiteSur-icon-theme/install.sh" -d "$HOME/.local/share/icons" >/dev/null
+    rm -rf "$src"
+  fi
+  say "Building the WhiteSur icon set for the dock"
+  python3 -I "$REPO/icons/make_whitesur.py" "$CONFIG/icons/whitesur"
+  # Omarchy sets Adwaita for GTK/Qt on every theme switch; this hook puts WhiteSur back.
+  mkdir -p "$CONFIG/hooks/theme-set.d"
+  install -m 755 "$REPO/hooks/whitesur-icons.sh" "$CONFIG/hooks/theme-set.d/whitesur-icons.sh"
+  ICON_SET="whitesur"
+fi
+
+# --- Shell plugins -------------------------------------------------------------------
+say "Installing shell plugins"
+mkdir -p "$CONFIG/plugins"
+for plugin in "$REPO"/plugins/*/; do
+  id="$(basename "$plugin")"
+  if [[ -d $CONFIG/plugins/$id ]]; then
+    mkdir -p "$BACKUP/plugins"
+    cp -a "$CONFIG/plugins/$id" "$BACKUP/plugins/$id"
+    rm -rf "$CONFIG/plugins/$id"
+  fi
+  cp -a "$plugin" "$CONFIG/plugins/$id"
+  omarchy plugin validate "$CONFIG/plugins/$id"
+done
+omarchy plugin enable zml.app-switcher
+omarchy plugin enable zml.dock-dots
+omarchy plugin enable zml.desktop-menu
+
+# --- Top bar: macOS menu bar layout ------------------------------------------------------
+if (( SET_BAR )); then
+  say "Arranging the top bar like a macOS menu bar"
+  omarchy bar background glassy >/dev/null
+  tmp="$(mktemp)"
+  jq '
+    def ids($xs): [$xs[] | .id];
+    (.bar.layout // {}) as $l
+    | ([$l.left, $l.centerBegin, $l.center, $l.centerEnd, $l.right] | map(. // []) | add) as $all
+    | (first($all[] | select(.id == "omarchy.menu")) // {id: "omarchy.menu"}) as $menu
+    | ((first($all[] | select(.id == "omarchy.clock")) // {id: "omarchy.clock"}) + {format: "ddd d MMM  HH:mm"}) as $clock
+    | [$all[] | select(.id as $i | ["omarchy.menu", "omarchy.workspaces", "omarchy.active-window", "zml.active-window", "omarchy.clock"] | index($i) | not)] as $rest
+    | .bar.layout.left = [$menu, {id: "zml.active-window"}]
+    | .bar.layout.centerBegin = [] | .bar.layout.center = [] | .bar.layout.centerEnd = []
+    | .bar.layout.right = ([$rest[] | select(.id == "omarchy.tray")] + [$rest[] | select(.id != "omarchy.tray")] + [$clock])
+  ' "$SHELL_JSON" >"$tmp" && mv "$tmp" "$SHELL_JSON"
+fi
+
+# --- Dock ------------------------------------------------------------------------------
+say "Setting up the dock (bottom, glassy, always shown)"
+omarchy dock position bottom
+omarchy dock background glassy
+omarchy dock visibility always
+
+# --- Keybindings -------------------------------------------------------------------------
+say "Adding keybindings (Super+Tab app switcher)"
+mkdir -p "$(dirname "$BINDINGS")"
+touch "$BINDINGS"
+# Replace an earlier copy of the block, then append the current one.
+sed -i '/^-- >>> zml-cluj >>>$/,/^-- <<< zml-cluj <<<$/d' "$BINDINGS"
+if (( KEEP_WORKSPACE_KEYS )); then
+  # Leave out the workspace unbinding loop.
+  block="$(awk '/^-- No workspaces in use/{skip=1} skip && /^end$/{skip=0; next} !skip' "$REPO/hypr/bindings.lua")"
+else
+  block="$(cat "$REPO/hypr/bindings.lua")"
+fi
+printf '\n%s\n' "$block" >>"$BINDINGS"
+
+# --- Animations and blur ---------------------------------------------------------------------
+say "Snappier window animations and lighter blur"
+LOOKNFEEL="$HOME/.config/hypr/looknfeel.lua"
+touch "$LOOKNFEEL"
+sed -i '/^-- >>> zml-cluj animations >>>$/,/^-- <<< zml-cluj animations <<<$/d' "$LOOKNFEEL"
+printf '\n%s\n' "$(cat "$REPO/hypr/looknfeel.lua")" >>"$LOOKNFEEL"
+# The blur setting has to load after Omarchy's toggles, so it lives in its own
+# file required at the end of hyprland.lua.
+install -m 644 "$REPO/hypr/zml-perf.lua" "$HOME/.config/hypr/zml-perf.lua"
+if [[ -f $HOME/.config/hypr/hyprland.lua ]] && ! grep -q 'require("hypr.zml-perf")' "$HOME/.config/hypr/hyprland.lua"; then
+  printf '\n-- zml-cluj: lighter blur, after the toggles\nrequire("hypr.zml-perf")\n' >>"$HOME/.config/hypr/hyprland.lua"
+fi
+hyprctl reload >/dev/null
+errors="$(hyprctl configerrors 2>/dev/null || true)"
+[[ -z ${errors//[[:space:]]/} ]] || warn "Hyprland reports config errors: $errors"
+
+# --- Windows and text ------------------------------------------------------------------------
+say "Rounded window corners"
+omarchy hyprland corners rounded
+if (( SET_FLOATING )); then
+  say "Floating windows by default"
+  omarchy hyprland workspace layout default floating
+fi
+if (( SET_TEXT_SIZE )); then
+  say "Text size 13 (dock icons 39px)"
+  omarchy display text size 13
+fi
+
+# --- Theme and icons -----------------------------------------------------------------------------
+say "Switching to theme $THEME and the $ICON_SET icons"
+omarchy theme set "$THEME"
+omarchy icons set "$ICON_SET"
+
+say "Restarting the Omarchy shell"
+omarchy restart shell
+
+say "Done. Backup of your previous settings: $BACKUP"
+echo "    Hold Super and tap Tab to switch apps. Run ./uninstall.sh to undo."

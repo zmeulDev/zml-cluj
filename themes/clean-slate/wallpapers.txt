@@ -1,0 +1,5 @@
+# <file name in backgrounds/>  <source URL (wallhaven.cc)>
+1-white-room.jpg    https://w.wallhaven.cc/full/eo/wallhaven-eo8zor.png
+2-planter.jpg       https://w.wallhaven.cc/full/kw/wallhaven-kw783d.jpg
+3-courtyard.jpg     https://w.wallhaven.cc/full/x1/wallhaven-x1prdz.jpg
+4-snow-post.jpg     https://w.wallhaven.cc/full/qd/wallhaven-qd73eq.jpg

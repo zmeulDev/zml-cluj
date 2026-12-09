@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "zml.desktop-menu",
+  "name": "Desktop menu",
+  "version": "1.0.0",
+  "author": "zml",
+  "description": "macOS-style right-click menu on the desktop",
+  "kinds": [
+    "service"
+  ],
+  "entryPoints": {
+    "service": "DesktopMenu.qml"
+  }
+}

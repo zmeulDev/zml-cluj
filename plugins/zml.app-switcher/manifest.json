@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "zml.app-switcher",
+  "name": "App switcher",
+  "version": "1.0.0",
+  "author": "zml",
+  "description": "macOS-style app switcher: hold Super, press Tab to cycle open apps, release Super to switch",
+  "kinds": [
+    "overlay"
+  ],
+  "entryPoints": {
+    "overlay": "AppSwitcher.qml"
+  }
+}
