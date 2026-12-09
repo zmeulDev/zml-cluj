@@ -14,6 +14,10 @@ Tested on Omarchy 4.6.0.
 
 More: [app switcher over the full desktop](screenshots/app-switcher.jpg).
 
+| Glass Coast palette | Clean Slate palette |
+|---|---|
+| ![Glass Coast theme preview](screenshots/theme-glass-coast.png) | ![Clean Slate theme preview](screenshots/theme-clean-slate.png) |
+
 ## What you get
 
 | Part | What it does |
