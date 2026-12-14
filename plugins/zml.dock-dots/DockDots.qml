@@ -137,18 +137,18 @@ Item {
       readonly property int slotSize: iconSize + iconInset * 2
       // The band between the icons and the screen edge, where the dots sit.
       readonly property int band: iconInset + gap
-      // The dock leaves only Style.spacing.sm between its icons and its shelf's
-      // edge, so the dot is small enough to sit there without touching either.
-      readonly property int dot: Math.max(3, Math.round(iconSize * 0.08))
+      readonly property int dot: Math.max(4, Math.round(iconSize * 0.13))
       // Dots are centered right at the icons' edge (icon tiles have a little
       // transparent padding), so the strip reaches a dot's width past the band.
       readonly property int thickness: band + dot
       // Dot center measured from the strip's screen-edge side, and from its top/left.
-      // Centered between the shelf's edge (DockWindow.qml's shelf inset) and the
-      // icons' drawn edge, which sits about a pixel inside their box: round icons
-      // like Chrome's reach it, so no tile padding is assumed.
+      // The dock leaves only Style.spacing.sm between its icons' box and its
+      // shelf's edge. The zml-cluj icon sets draw every icon at 206 of 256 px
+      // (icons/make_whitesur.py), so the icons' visible edge sits a little
+      // inside their box, and the dot is centered between it and the shelf's edge.
       readonly property int shelfInset: iconInset - Style.spacing.sm
-      readonly property real centerFromEdge: gap + (shelfInset + iconInset) / 2 + 1
+      readonly property real iconPad: iconSize * (256 - 206) / 512
+      readonly property real centerFromEdge: gap + (shelfInset + iconInset + iconPad) / 2
       readonly property real centerFromStart: (root.position === "bottom" || root.position === "right")
         ? thickness - centerFromEdge : centerFromEdge
 
@@ -219,7 +219,7 @@ Item {
             height: root.vertical ? longSide : strip.dot
             radius: strip.dot / 2
             color: modelData.focused ? Commons.Color.accent : Commons.Color.foreground
-            opacity: modelData.focused ? 1 : 0.6
+            opacity: modelData.focused ? 1 : 0.85
             x: root.vertical ? Math.round(strip.centerFromStart - width / 2) : Math.round(along - width / 2)
             y: root.vertical ? Math.round(along - height / 2) : Math.round(strip.centerFromStart - height / 2)
 

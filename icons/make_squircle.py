@@ -73,8 +73,10 @@ def squircle(cx, cy, r, n=5.0, steps=160):
     return "M" + "L".join(pts) + "Z"
 
 
-# The tile fills ~90% of the canvas; the glyph is scaled to sit inside it.
-TILE = squircle(256, 256, 232)
+# The tile fills 206 of 256 px, as in macOS's icon grid (824 of 1024) and the
+# WhiteSur set (make_whitesur.py): zml.dock-dots places its dots under icons of
+# this size. The glyph is scaled to sit inside it.
+TILE = squircle(256, 256, 206)
 
 
 def wrap(name, text):
@@ -97,7 +99,7 @@ def wrap(name, text):
   {title.group(0) if title else ''}
   <desc>Flat squircle tile with the Papercraft glyph in white.</desc>
   <path d="{TILE}" fill="{flat}"/>
-  <g transform="translate(256 256) scale(0.675) translate(-256 -256)">{inner}</g>
+  <g transform="translate(256 256) scale(0.6) translate(-256 -256)">{inner}</g>
 </svg>
 """
 

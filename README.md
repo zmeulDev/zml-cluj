@@ -31,7 +31,7 @@ More: [app switcher over the full desktop](screenshots/app-switcher.jpg), [deskt
 | **Squircle icons** | Every app icon from Omarchy's Papercraft set redrawn as a white glyph on a flat, colored, rounded-square tile. |
 | **Menu bar** | Omarchy menu at top left, the focused app's name in bold beside it, status icons on the right, clock at the far right (`Wed 9 Dec  21:17`), glassy background, no workspace numbers. |
 | **App switcher** | Hold Super, tap Tab to cycle open apps (most recent first), release Super to switch. Shift+Tab goes back, Esc cancels. |
-| **Dock dots** | A dot under every dock app with open windows, and a wider accent pill under the focused app. |
+| **Dock dots** | A dot under every dock app with open windows, and a wider accent pill under the focused app. Icons are drawn at macOS's icon-grid size (206 of 256 px) to leave room for the dots under them. |
 | **Desktop menu** | Right-click the desktop for a menu: New Terminal, Open Files, New Browser Window, Change Wallpaper…, Themes…, Take Screenshot…, Omarchy Menu…, About This Computer. In English or Romanian, following Omarchy's language. |
 | **Dock** | Bottom, glassy, always visible. If the dock doesn't come back after the screen turns off (an Omarchy shell glitch when the monitor disconnects while locked), a small guard restarts the shell once you unlock. |
 | **Windows** | Floating by default (like macOS) with rounded corners. |
@@ -149,6 +149,9 @@ With `--whitesur`, the installer:
    and system utilities (disks, printers). Every other app (Chrome, Spotify, Slack…) keeps
    the icon its developer made. The dock's Browser and Terminal show the default browser's
    and terminal's own icons; run the script again after changing either default.
+   Every icon in the set, WhiteSur's or the app's own, is drawn at the same visible size
+   (206 of 256 px, like macOS), so all dock icons line up and leave room for the dots.
+   Run the script again after installing an app, so its icon joins the set.
 3. Installs `hooks/whitesur-icons.sh` as a `theme-set` hook. It makes GTK and Qt apps use
    WhiteSur-light (light themes) or WhiteSur-dark (dark themes). Omarchy sets Adwaita on
    every theme switch, so the hook puts WhiteSur back each time.
