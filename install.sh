@@ -14,6 +14,7 @@
 #                         Squircle (downloads WhiteSur from GitHub, ~200 MB)
 #   --no-mouse            Leave the mouse settings alone
 #   --no-font             Keep the current interface font (default: Inter)
+#   --no-cursor           Keep the current cursor (default: macOS cursor)
 #   --mx-master           Install Solaar and set up the Logitech MX Master 3S
 #                         gesture button like Logi Options+ (needs sudo)
 #   -h, --help            Show this help
@@ -32,6 +33,7 @@ SET_BAR=1
 WHITESUR=0
 SET_MOUSE=1
 SET_FONT=1
+SET_CURSOR=1
 MX_MASTER=0
 
 while (( $# )); do
@@ -44,8 +46,9 @@ while (( $# )); do
     --whitesur) WHITESUR=1 ;;
     --no-mouse) SET_MOUSE=0 ;;
     --no-font) SET_FONT=0 ;;
+    --no-cursor) SET_CURSOR=0 ;;
     --mx-master) MX_MASTER=1 ;;
-    -h|--help) sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
   shift
@@ -86,6 +89,7 @@ say "Backing up current settings to $BACKUP"
   echo "text_size=$(omarchy display text size 2>/dev/null | sed -n 's/^text size: \([0-9]*\).*/\1/p')"
   echo "font_name=$(gsettings get org.gnome.desktop.interface font-name 2>/dev/null || true)"
   echo "document_font_name=$(gsettings get org.gnome.desktop.interface document-font-name 2>/dev/null || true)"
+  echo "cursor_theme=$(gsettings get org.gnome.desktop.interface cursor-theme 2>/dev/null || true)"
 } >"$BACKUP/settings.env"
 ln -sfn "$BACKUP" "$HOME/.local/state/zml-cluj/latest"
 
@@ -165,6 +169,26 @@ if (( SET_FONT )); then
   mkdir -p "$HOME/.config/uwsm/env.d"
   install -m 644 "$REPO/uwsm/20-zml-cluj-font" "$HOME/.config/uwsm/env.d/20-zml-cluj-font"
   hyprctl eval 'hl.env("OMARCHY_MENU_FONT", "Inter")' >/dev/null || true
+fi
+
+# --- Cursor -----------------------------------------------------------------------------------
+if (( SET_CURSOR )); then
+  # apple_cursor (open source, drawn after macOS's cursor), for this user only.
+  say "The macOS cursor"
+  if [[ ! -d $HOME/.local/share/icons/macOS/cursors ]]; then
+    src="$(mktemp -d)"
+    curl -fsSL --max-time 120 https://github.com/ful1e5/apple_cursor/releases/download/v2.0.1/macOS.tar.xz -o "$src/macOS.tar.xz"
+    mkdir -p "$HOME/.local/share/icons"
+    tar -xJf "$src/macOS.tar.xz" -C "$HOME/.local/share/icons" ./macOS
+    rm -rf "$src"
+  fi
+  gsettings set org.gnome.desktop.interface cursor-theme macOS
+  gsettings set org.gnome.desktop.interface cursor-size 24
+  # Every app from the next login (uwsm), and Hyprland and new apps right away.
+  mkdir -p "$HOME/.config/uwsm/env.d"
+  install -m 644 "$REPO/uwsm/21-zml-cluj-cursor" "$HOME/.config/uwsm/env.d/21-zml-cluj-cursor"
+  hyprctl eval 'hl.env("XCURSOR_THEME", "macOS")' >/dev/null || true
+  hyprctl setcursor macOS 24 >/dev/null || true
 fi
 
 # --- Top bar: macOS menu bar layout ------------------------------------------------------

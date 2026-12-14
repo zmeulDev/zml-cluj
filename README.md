@@ -36,6 +36,7 @@ More: [app switcher over the full desktop](screenshots/app-switcher.jpg), [deskt
 | **Dock** | Bottom, glassy, always visible. |
 | **Windows** | Floating by default (like macOS) with rounded corners. |
 | **Font** | [Inter](https://rsms.me/inter/), the open font closest to macOS's SF Pro, at macOS's 13px: apps, menus, popups, the menu bar app name and the clock. Terminals keep JetBrains Mono. |
+| **Cursor** | [apple_cursor](https://github.com/ful1e5/apple_cursor), an open-source cursor drawn after macOS's, at size 24. |
 | **Text size 13** | Makes the dock icons 39px (the dock's size follows the text size). |
 | **Mouse** | Adaptive pointer acceleration and click-to-focus, like macOS: a window comes forward only when you click it, while scrolling still goes to the window under the cursor. |
 | **MX Master 3S** (optional) | With `--mx-master`, the gesture button under the thumb works like in Logi Options+ on a Mac: click for the app switcher, hold and move for the app library, minimize, and the previous or next workspace (through Solaar). |
@@ -67,6 +68,7 @@ Options:
 | `--whitesur` | Use macOS Big Sur-style [WhiteSur](https://github.com/vinceliuice/WhiteSur-icon-theme) icons in the dock and apps instead of Squircle (see below). |
 | `--no-mouse` | Leave your mouse settings alone. |
 | `--no-font` | Keep your current interface font. |
+| `--no-cursor` | Keep your current cursor. |
 | `--mx-master` | Install Solaar and set up the Logitech MX Master 3S gesture button and gestures (see below). Asks for your password. |
 
 The installer backs up everything it changes first: `~/.config/omarchy/shell.json`,
@@ -99,6 +101,9 @@ If you'd rather do it by hand, these are the same steps:
    **Mouse:** append `hypr/input.lua` to `~/.config/hypr/input.lua`.
    **Font:** `omarchy pkg add inter-font`, `gsettings set org.gnome.desktop.interface font-name 'Inter 9'`
    (and `document-font-name`), and copy `uwsm/20-zml-cluj-font` to `~/.config/uwsm/env.d/` (next login).
+   **Cursor:** extract `macOS/` from apple_cursor's `macOS.tar.xz` release into `~/.local/share/icons/`,
+   `gsettings set org.gnome.desktop.interface cursor-theme macOS`, copy `uwsm/21-zml-cluj-cursor` to
+   `~/.config/uwsm/env.d/`, and run `hyprctl setcursor macOS 24`. Apps already open switch at the next login.
 7. **Windows and text:** `omarchy hyprland corners rounded`,
    `omarchy hyprland workspace layout default floating`, `omarchy display text size 13`.
 8. **Apply:** `omarchy theme set glass-coast`, `omarchy icons set squircle`, `omarchy restart shell`.
@@ -277,6 +282,7 @@ hypr/hide-app.sh             Super+H: minimizes the focused app's windows
 hypr/looknfeel.lua           animation block appended to ~/.config/hypr/looknfeel.lua
 hypr/zml-perf.lua            lighter blur and Chrome floating from its first frame
 uwsm/20-zml-cluj-font        OMARCHY_MENU_FONT=Inter for the shell's menus and zml widgets
+uwsm/21-zml-cluj-cursor      XCURSOR_THEME=macOS for every app
 hypr/input.lua               mouse block appended to ~/.config/hypr/input.lua
 hypr/autostart.lua           Solaar autostart block (--mx-master)
 solaar/rules.yaml            MX Master 3S gesture button and gestures (--mx-master)

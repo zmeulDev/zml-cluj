@@ -1,0 +1,4 @@
+# zml-cluj: the macOS cursor (apple_cursor) for every app, from the next login.
+# Move this file out of env.d to undo.
+export XCURSOR_THEME=macOS
+export XCURSOR_SIZE=24

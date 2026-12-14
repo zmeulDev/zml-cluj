@@ -77,6 +77,16 @@ if [[ -f $HOME/.config/uwsm/env.d/20-zml-cluj-font ]]; then
   done
 fi
 
+if [[ -f $HOME/.config/uwsm/env.d/21-zml-cluj-cursor ]]; then
+  say "Putting the cursor back"
+  rm -f "$HOME/.config/uwsm/env.d/21-zml-cluj-cursor"
+  cursor="${prev[cursor_theme]:-}"; cursor="${cursor//\'/}"
+  [[ -n $cursor && $cursor != macOS ]] || cursor=default
+  gsettings set org.gnome.desktop.interface cursor-theme "$cursor"
+  hyprctl eval "hl.env(\"XCURSOR_THEME\", \"$cursor\")" >/dev/null || true
+  hyprctl setcursor "$cursor" 24 >/dev/null || true
+fi
+
 say "Restoring window, text and icon settings"
 corners="${prev[corners]:-theme}"
 omarchy hyprland corners "$corners"
