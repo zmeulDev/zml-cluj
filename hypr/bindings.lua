@@ -27,5 +27,5 @@ o.rebind("SUPER + SHIFT + code:14", "Capture menu", { menu = "capture" })
 -- Ctrl+Cmd+Q locks, Cmd+H hides the app, Alt+Cmd+Esc force-quits.
 o.rebind("SUPER + CTRL + Q", "Lock system", "omarchy-system-lock")
 o.rebind("SUPER + H", "Hide app", "~/.local/share/zml-cluj/hide-app.sh")
-o.rebind("SUPER + ALT + ESCAPE", "Force quit", [[pid=$(hyprctl activewindow -j | jq -r '.pid // empty'); [ -n "$pid" ] && kill -9 "$pid"]])
+o.rebind("SUPER + ALT + ESCAPE", "Force quit", [[pid=$(hyprctl activewindow -j | jq -r '.pid // 0'); [ "$pid" -gt 1 ] 2>/dev/null && kill -9 "$pid"]])
 -- <<< zml-cluj <<<

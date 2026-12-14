@@ -112,9 +112,8 @@ if [[ -f $CONFIG/hooks/theme-set.d/whitesur-gtk.sh ]]; then
   say "Removing the WhiteSur GTK theme"
   rm -f "$CONFIG/hooks/theme-set.d/whitesur-gtk.sh"
   rm -rf "$HOME/.themes/WhiteSur-Light" "$HOME/.themes/WhiteSur-Dark"
-  gtk="${prev[gtk_theme]:-}"; gtk="${gtk//\'/}"
-  [[ -n $gtk && $gtk != WhiteSur-* ]] || gtk=Adwaita
-  gsettings set org.gnome.desktop.interface gtk-theme "$gtk" 2>/dev/null || true
+  # Omarchy's own setting for the current theme: Adwaita or Adwaita-dark.
+  omarchy-theme-set-gnome 2>/dev/null || gsettings set org.gnome.desktop.interface gtk-theme Adwaita 2>/dev/null || true
 fi
 
 theme="${prev[theme]:-}"
