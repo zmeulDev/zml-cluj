@@ -52,13 +52,15 @@ rm -f "$HOME/.config/hypr/zml-perf.lua"
 say "Removing the mouse settings"
 [[ -f $HOME/.config/hypr/input.lua ]] && sed -i '/^-- >>> zml-cluj mouse >>>$/,/^-- <<< zml-cluj mouse <<<$/d' "$HOME/.config/hypr/input.lua"
 if [[ -f $HOME/.config/hypr/autostart.lua ]] && grep -q '^-- >>> zml-cluj solaar >>>$' "$HOME/.config/hypr/autostart.lua"; then
-  say "Removing the MX Master 3S gesture button rule"
+  say "Removing the MX Master 3S gesture button rules"
+  pkill -f '^/usr/bin/python[0-9.]* /usr/bin/solaar' 2>/dev/null || true
   sed -i '/^-- >>> zml-cluj solaar >>>$/,/^-- <<< zml-cluj solaar <<<$/d' "$HOME/.config/hypr/autostart.lua"
   if [[ -f $BACKUP/solaar-rules.yaml ]]; then
     cp -a "$BACKUP/solaar-rules.yaml" "$HOME/.config/solaar/rules.yaml"
   elif grep -q '^# zml-cluj:' "$HOME/.config/solaar/rules.yaml" 2>/dev/null; then
     rm -f "$HOME/.config/solaar/rules.yaml"
   fi
+  [[ -f $HOME/.config/solaar/config.yaml ]] && python3 -I "$(dirname "${BASH_SOURCE[0]}")/solaar/mx-master.py" off || true
   command -v solaar >/dev/null && solaar config "MX Master 3S" divert-keys "Mouse Gesture Button" Regular >/dev/null 2>&1 || true
 fi
 hyprctl reload >/dev/null

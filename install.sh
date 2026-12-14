@@ -13,8 +13,8 @@
 #   --whitesur            Use macOS Big Sur-style WhiteSur icons instead of
 #                         Squircle (downloads WhiteSur from GitHub, ~200 MB)
 #   --no-mouse            Leave the mouse settings alone
-#   --mx-master           Install Solaar and make the Logitech MX Master 3S
-#                         gesture button open the app switcher (needs sudo)
+#   --mx-master           Install Solaar and set up the Logitech MX Master 3S
+#                         gesture button like Logi Options+ (needs sudo)
 #   -h, --help            Show this help
 #
 # Everything it changes is backed up first to
@@ -208,17 +208,17 @@ if (( SET_MOUSE )); then
 fi
 
 if (( MX_MASTER )); then
-  say "MX Master 3S: gesture button opens the app switcher (Solaar)"
+  say "MX Master 3S: gesture button and gestures (Solaar)"
   omarchy pkg add solaar
+  # Solaar rewrites its settings file when it quits, so stop it first.
+  pkill -f '^/usr/bin/python[0-9.]* /usr/bin/solaar' 2>/dev/null || true
   mkdir -p "$HOME/.config/solaar"
   install -m 644 "$REPO/solaar/rules.yaml" "$HOME/.config/solaar/rules.yaml"
-  solaar config "MX Master 3S" divert-keys "Mouse Gesture Button" Diverted >/dev/null 2>&1 \
-    || warn "Could not reach the MX Master 3S; turn it on and run: solaar config \"MX Master 3S\" divert-keys \"Mouse Gesture Button\" Diverted"
+  python3 -I "$REPO/solaar/mx-master.py" on
   AUTOSTART="$HOME/.config/hypr/autostart.lua"
   touch "$AUTOSTART"
   sed -i '/^-- >>> zml-cluj solaar >>>$/,/^-- <<< zml-cluj solaar <<<$/d' "$AUTOSTART"
   printf '\n%s\n' "$(cat "$REPO/hypr/autostart.lua")" >>"$AUTOSTART"
-  pkill -f 'bin/solaar' 2>/dev/null || true
   setsid uwsm-app -- solaar --window=hide >/dev/null 2>&1 &
 fi
 

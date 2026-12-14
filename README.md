@@ -37,7 +37,7 @@ More: [app switcher over the full desktop](screenshots/app-switcher.jpg), [deskt
 | **Windows** | Floating by default (like macOS) with rounded corners. |
 | **Text size 13** | Makes the dock icons 39px (the dock's size follows the text size). |
 | **Mouse** | Adaptive pointer acceleration and click-to-focus, like macOS: a window comes forward only when you click it, while scrolling still goes to the window under the cursor. |
-| **MX Master 3S** (optional) | With `--mx-master`, the gesture button under the thumb opens the app switcher (through Solaar). |
+| **MX Master 3S** (optional) | With `--mx-master`, the gesture button under the thumb works like in Logi Options+ on a Mac: click for the app switcher, hold and move for the app library, minimize, and the previous or next workspace (through Solaar). |
 | **Keybindings** | Super+Tab / Super+Shift+Tab open the app switcher. Super+number workspace keys are removed. |
 
 ## Requirements
@@ -65,7 +65,7 @@ Options:
 | `--no-bar` | Leave your top bar layout alone. |
 | `--whitesur` | Use macOS Big Sur-style [WhiteSur](https://github.com/vinceliuice/WhiteSur-icon-theme) icons in the dock and apps instead of Squircle (see below). |
 | `--no-mouse` | Leave your mouse settings alone. |
-| `--mx-master` | Install Solaar and make the Logitech MX Master 3S gesture button open the app switcher (see below). Asks for your password. |
+| `--mx-master` | Install Solaar and set up the Logitech MX Master 3S gesture button and gestures (see below). Asks for your password. |
 
 The installer backs up everything it changes first: `~/.config/omarchy/shell.json`,
 `~/.config/hypr/bindings.lua`, `looknfeel.lua` and `hyprland.lua`, any plugins with the same names, and your theme,
@@ -141,15 +141,23 @@ macOS's "natural" direction.
 With `--mx-master`, the installer also:
 
 1. installs [Solaar](https://github.com/pwr-Solaar/Solaar) (`omarchy pkg add solaar`),
-2. diverts the MX Master 3S gesture button to Solaar
-   (`solaar config "MX Master 3S" divert-keys "Mouse Gesture Button" Diverted`),
-3. copies `solaar/rules.yaml` to `~/.config/solaar/`: pressing the button runs
-   `omarchy-shell -q shell summon zml.app-switcher '{"step":1}'`,
+2. puts the gesture button in Solaar's "Mouse Gestures" mode for every MX Master 3S,
+   including ones paired later or turned off right now (`solaar/mx-master.py on`
+   edits `~/.config/solaar/config.yaml`),
+3. copies `solaar/rules.yaml` to `~/.config/solaar/`,
 4. starts Solaar hidden at login (`hypr/autostart.lua`, appended to `~/.config/hypr/autostart.lua`).
 
-Press the gesture button to open the app switcher, press it again to move along,
-then click an app (or press Enter) to switch to it. Esc cancels. The back and forward
-buttons and the thumb wheel work without Solaar.
+| Gesture button | Does |
+|---|---|
+| Click | App switcher. Click again to move along, click an app or press Enter to switch, Esc cancels. |
+| Hold, move up | App library (`omarchy-menu toggle apps`), like Launchpad. |
+| Hold, move down | Minimize the window to the dock. |
+| Hold, move left / right | Previous / next workspace, like switching Spaces. |
+
+Change what each does in `~/.config/solaar/rules.yaml`, then restart Solaar (`pkill solaar; solaar --window=hide &`).
+The other buttons need nothing extra: back and forward, the thumb wheel (sideways
+scrolling) and the button behind the wheel (switches the wheel between clicks and
+free spin) work as they come.
 
 ## Animations and blur
 
@@ -232,7 +240,8 @@ hypr/looknfeel.lua           animation block appended to ~/.config/hypr/looknfee
 hypr/zml-perf.lua            lighter blur and Chrome floating from its first frame
 hypr/input.lua               mouse block appended to ~/.config/hypr/input.lua
 hypr/autostart.lua           Solaar autostart block (--mx-master)
-solaar/rules.yaml            MX Master 3S gesture button -> app switcher (--mx-master)
+solaar/rules.yaml            MX Master 3S gesture button and gestures (--mx-master)
+solaar/mx-master.py          turns gesture mode on or off in Solaar's settings
 ```
 
 ## Credits
