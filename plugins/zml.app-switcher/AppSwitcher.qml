@@ -35,7 +35,7 @@ Item {
   property var borderSpec: Border.surfaceSpec("menu", "border", border, Math.max(1, Style.space(2)))
   property color selectedBackground: Commons.Color.menu.selectedBackground
   readonly property int cornerRadius: Math.max(Style.cornerRadius, Style.space(18))
-  property string fontFamily: Style.font.family
+  property string fontFamily: Style.font.menuFamily
 
   property int iconSize: Style.space(88)
   property int cellSize: iconSize + Style.space(24)

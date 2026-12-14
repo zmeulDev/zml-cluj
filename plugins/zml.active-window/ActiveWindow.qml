@@ -40,7 +40,7 @@ BarWidget {
       width: parent.width
       text: root.title
       color: root.bar ? root.bar.barForeground : Commons.Color.foreground
-      font.family: root.bar ? root.bar.fontFamily : Style.font.family
+      font.family: Style.font.menuFamily
       font.pixelSize: Style.font.body
       elide: Text.ElideRight
       font.bold: true

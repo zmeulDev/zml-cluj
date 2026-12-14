@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "zml.clock",
+  "name": "Menu Bar Clock",
+  "version": "1.0.0",
+  "author": "Omarchy",
+  "description": "Omarchy's clock in the menu font (Inter), like the macOS menu bar clock",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Menu Bar Clock",
+    "description": "Omarchy's clock in the menu font (Inter), like the macOS menu bar clock",
+    "category": "Time",
+    "allowMultiple": false
+  },
+  "omarchy": {
+    "clonedFrom": "omarchy.clock"
+  }
+}

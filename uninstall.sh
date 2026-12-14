@@ -28,7 +28,7 @@ else
 fi
 
 say "Removing shell plugins"
-for id in zml.app-switcher zml.dock-dots zml.desktop-menu zml.active-window; do
+for id in zml.app-switcher zml.dock-dots zml.desktop-menu zml.active-window zml.clock; do
   omarchy plugin disable "$id" 2>/dev/null || true
   rm -rf "${CONFIG:?}/plugins/$id"
 done
@@ -64,6 +64,17 @@ if [[ -f $HOME/.config/hypr/autostart.lua ]] && grep -q '^-- >>> zml-cluj solaar
   command -v solaar >/dev/null && solaar config "MX Master 3S" divert-keys "Mouse Gesture Button" Regular >/dev/null 2>&1 || true
 fi
 hyprctl reload >/dev/null
+
+if [[ -f $HOME/.config/uwsm/env.d/20-zml-cluj-font ]]; then
+  say "Putting the interface font back"
+  rm -f "$HOME/.config/uwsm/env.d/20-zml-cluj-font"
+  hyprctl eval 'hl.env("OMARCHY_MENU_FONT", "")' >/dev/null || true
+  for key in font-name document-font-name; do
+    value="${prev[${key//-/_}]:-}"
+    if [[ -n $value ]]; then gsettings set org.gnome.desktop.interface "$key" "$value"
+    else gsettings reset org.gnome.desktop.interface "$key"; fi
+  done
+fi
 
 say "Restoring window, text and icon settings"
 corners="${prev[corners]:-theme}"

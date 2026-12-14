@@ -13,6 +13,7 @@
 #   --whitesur            Use macOS Big Sur-style WhiteSur icons instead of
 #                         Squircle (downloads WhiteSur from GitHub, ~200 MB)
 #   --no-mouse            Leave the mouse settings alone
+#   --no-font             Keep the current interface font (default: Inter)
 #   --mx-master           Install Solaar and set up the Logitech MX Master 3S
 #                         gesture button like Logi Options+ (needs sudo)
 #   -h, --help            Show this help
@@ -30,6 +31,7 @@ KEEP_WORKSPACE_KEYS=0
 SET_BAR=1
 WHITESUR=0
 SET_MOUSE=1
+SET_FONT=1
 MX_MASTER=0
 
 while (( $# )); do
@@ -41,8 +43,9 @@ while (( $# )); do
     --no-bar) SET_BAR=0 ;;
     --whitesur) WHITESUR=1 ;;
     --no-mouse) SET_MOUSE=0 ;;
+    --no-font) SET_FONT=0 ;;
     --mx-master) MX_MASTER=1 ;;
-    -h|--help) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
   shift
@@ -81,6 +84,8 @@ say "Backing up current settings to $BACKUP"
   echo "layout=$(omarchy hyprland workspace layout default 2>/dev/null || true)"
   echo "corners=$(omarchy hyprland corners 2>/dev/null || true)"
   echo "text_size=$(omarchy display text size 2>/dev/null | sed -n 's/^text size: \([0-9]*\).*/\1/p')"
+  echo "font_name=$(gsettings get org.gnome.desktop.interface font-name 2>/dev/null || true)"
+  echo "document_font_name=$(gsettings get org.gnome.desktop.interface document-font-name 2>/dev/null || true)"
 } >"$BACKUP/settings.env"
 ln -sfn "$BACKUP" "$HOME/.local/state/zml-cluj/latest"
 
@@ -147,6 +152,21 @@ omarchy plugin enable zml.app-switcher
 omarchy plugin enable zml.dock-dots
 omarchy plugin enable zml.desktop-menu
 
+# --- Font -------------------------------------------------------------------------------------
+if (( SET_FONT )); then
+  # Inter is the open font closest to macOS's SF Pro, whose license keeps it on Apple devices.
+  say "Inter for the interface, at macOS sizes"
+  omarchy pkg add inter-font
+  # 9pt x the text-size factor (1.09 at text size 13) is about 13px, macOS's system text size.
+  gsettings set org.gnome.desktop.interface font-name 'Inter 9'
+  gsettings set org.gnome.desktop.interface document-font-name 'Inter 9'
+  # The shell's menus, popups and the zml plugins follow OMARCHY_MENU_FONT: from the next
+  # login through uwsm, and in this session through Hyprland before the shell restarts.
+  mkdir -p "$HOME/.config/uwsm/env.d"
+  install -m 644 "$REPO/uwsm/20-zml-cluj-font" "$HOME/.config/uwsm/env.d/20-zml-cluj-font"
+  hyprctl eval 'hl.env("OMARCHY_MENU_FONT", "Inter")' >/dev/null || true
+fi
+
 # --- Top bar: macOS menu bar layout ------------------------------------------------------
 if (( SET_BAR )); then
   say "Arranging the top bar like a macOS menu bar"
@@ -157,8 +177,8 @@ if (( SET_BAR )); then
     (.bar.layout // {}) as $l
     | ([$l.left, $l.centerBegin, $l.center, $l.centerEnd, $l.right] | map(. // []) | add) as $all
     | (first($all[] | select(.id == "omarchy.menu")) // {id: "omarchy.menu"}) as $menu
-    | ((first($all[] | select(.id == "omarchy.clock")) // {id: "omarchy.clock"}) + {format: "ddd d MMM  HH:mm"}) as $clock
-    | [$all[] | select(.id as $i | ["omarchy.menu", "omarchy.workspaces", "omarchy.active-window", "zml.active-window", "omarchy.clock"] | index($i) | not)] as $rest
+    | ((first($all[] | select(.id == "zml.clock" or .id == "omarchy.clock")) // {}) + {id: "zml.clock", format: "ddd d MMM  HH:mm"}) as $clock
+    | [$all[] | select(.id as $i | ["omarchy.menu", "omarchy.workspaces", "omarchy.active-window", "zml.active-window", "omarchy.clock", "zml.clock"] | index($i) | not)] as $rest
     | .bar.layout.left = [$menu, {id: "zml.active-window"}]
     | .bar.layout.centerBegin = [] | .bar.layout.center = [] | .bar.layout.centerEnd = []
     | .bar.layout.right = ([$rest[] | select(.id == "omarchy.tray")] + [$rest[] | select(.id != "omarchy.tray")] + [$clock])

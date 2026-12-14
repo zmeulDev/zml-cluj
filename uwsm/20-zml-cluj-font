@@ -1,0 +1,3 @@
+# zml-cluj: Inter, the open font closest to macOS's SF Pro, for the Omarchy
+# shell's menus, popups and the zml plugins. Move this file out of env.d to undo.
+export OMARCHY_MENU_FONT=Inter

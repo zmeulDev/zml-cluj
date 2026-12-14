@@ -35,6 +35,7 @@ More: [app switcher over the full desktop](screenshots/app-switcher.jpg), [deskt
 | **Desktop menu** | Right-click the desktop for a menu: New Terminal, Open Files, New Browser Window, Change Wallpaper…, Themes…, Take Screenshot…, Omarchy Menu…, About This Computer. In English or Romanian, following Omarchy's language. |
 | **Dock** | Bottom, glassy, always visible. |
 | **Windows** | Floating by default (like macOS) with rounded corners. |
+| **Font** | [Inter](https://rsms.me/inter/), the open font closest to macOS's SF Pro, at macOS's 13px: apps, menus, popups, the menu bar app name and the clock. Terminals keep JetBrains Mono. |
 | **Text size 13** | Makes the dock icons 39px (the dock's size follows the text size). |
 | **Mouse** | Adaptive pointer acceleration and click-to-focus, like macOS: a window comes forward only when you click it, while scrolling still goes to the window under the cursor. |
 | **MX Master 3S** (optional) | With `--mx-master`, the gesture button under the thumb works like in Logi Options+ on a Mac: click for the app switcher, hold and move for the app library, minimize, and the previous or next workspace (through Solaar). |
@@ -65,6 +66,7 @@ Options:
 | `--no-bar` | Leave your top bar layout alone. |
 | `--whitesur` | Use macOS Big Sur-style [WhiteSur](https://github.com/vinceliuice/WhiteSur-icon-theme) icons in the dock and apps instead of Squircle (see below). |
 | `--no-mouse` | Leave your mouse settings alone. |
+| `--no-font` | Keep your current interface font. |
 | `--mx-master` | Install Solaar and set up the Logitech MX Master 3S gesture button and gestures (see below). Asks for your password. |
 
 The installer backs up everything it changes first: `~/.config/omarchy/shell.json`,
@@ -88,13 +90,15 @@ If you'd rather do it by hand, these are the same steps:
 4. **Bar:** run `omarchy bar background glassy`. In `~/.config/omarchy/shell.json`, set
    `bar.layout.left` to `omarchy.menu` and `zml.active-window`, empty the three
    center sections, move their widgets to `right`, and put `omarchy.clock` last
-   with `"format": "ddd d MMM  HH:mm"`. Remove `omarchy.workspaces`.
+   with `"format": "ddd d MMM  HH:mm"`, renamed to `zml.clock`. Remove `omarchy.workspaces`.
 5. **Dock:** `omarchy dock position bottom`, `omarchy dock background glassy`, `omarchy dock visibility always`.
 6. **Keybindings:** append `hypr/bindings.lua` to `~/.config/hypr/bindings.lua`, then run `hyprctl reload`.
    **Animations:** append `hypr/looknfeel.lua` to `~/.config/hypr/looknfeel.lua`, copy
    `hypr/zml-perf.lua` to `~/.config/hypr/`, and add `require("hypr.zml-perf")` as the
    last line of `~/.config/hypr/hyprland.lua`.
    **Mouse:** append `hypr/input.lua` to `~/.config/hypr/input.lua`.
+   **Font:** `omarchy pkg add inter-font`, `gsettings set org.gnome.desktop.interface font-name 'Inter 9'`
+   (and `document-font-name`), and copy `uwsm/20-zml-cluj-font` to `~/.config/uwsm/env.d/` (next login).
 7. **Windows and text:** `omarchy hyprland corners rounded`,
    `omarchy hyprland workspace layout default floating`, `omarchy display text size 13`.
 8. **Apply:** `omarchy theme set glass-coast`, `omarchy icons set squircle`, `omarchy restart shell`.
@@ -159,6 +163,23 @@ The other buttons need nothing extra: back and forward, the thumb wheel (sideway
 scrolling) and the button behind the wheel (switches the wheel between clicks and
 free spin) work as they come.
 
+## Font
+
+macOS uses SF Pro at 13 points, which on a non-Retina screen is 13 pixels. SF Pro's license
+only allows it on Apple devices, so zml-cluj uses [Inter](https://rsms.me/inter/), the open
+font closest to it, at the same size:
+
+- **Apps (GTK, Chrome's interface):** `Inter 9`. Omarchy's text size 13 scales GTK text by
+  1.09, so 9pt comes out at about 13px.
+- **Shell menus, popups, the app switcher, the menu bar app name and the clock:** Inter, through
+  `OMARCHY_MENU_FONT` (`uwsm/20-zml-cluj-font`, read at login). The clock is `zml.clock`, a
+  copy of Omarchy's clock that uses this font.
+- **Terminals and the rest of the bar:** the Omarchy shell draws its bar in the `monospace` font
+  (JetBrains Mono), and has no setting to change that without changing terminals too, so the
+  other bar widgets keep it.
+
+Restart Chrome and other open apps to see the new font in them.
+
 ## Animations and blur
 
 `hypr/looknfeel.lua` makes window animations shorter and firmer, closer to macOS
@@ -178,7 +199,7 @@ Change the speeds (tenths of a second) in `~/.config/hypr/looknfeel.lua`.
   (12 gives 36px, 13 gives 39px, 14 gives 42px). This also changes all text, the bar and the terminal font.
 - **Gap between dock icons and dots:** `centerFromEdge` in `plugins/zml.dock-dots/DockDots.qml`.
   A smaller value moves the dots further from the icons.
-- **Clock format:** `omarchy bar set omarchy.clock format "ddd d MMM  h:mm AP"` for a 12-hour clock.
+- **Clock format:** `omarchy bar set zml.clock format "ddd d MMM  h:mm AP"` for a 12-hour clock.
 - **Workspace numbers back on the bar:** `omarchy bar put omarchy.workspaces --after omarchy.menu`.
 
 After editing a plugin's files, run `omarchy restart shell` to load the change.
@@ -232,12 +253,14 @@ icons/make_squircle.py   builds the Squircle icon set from Omarchy's Papercraft 
 icons/make_whitesur.py   builds the WhiteSur icon set (--whitesur)
 hooks/whitesur-icons.sh  keeps WhiteSur as the GTK/Qt icon theme across theme switches
 plugins/zml.active-window/   menu-bar app name widget
+plugins/zml.clock/           Omarchy's clock in the menu font
 plugins/zml.app-switcher/    Super+Tab app switcher overlay
 plugins/zml.dock-dots/       open-app dots under the dock
 plugins/zml.desktop-menu/    right-click menu on the desktop
 hypr/bindings.lua            keybinding block appended to ~/.config/hypr/bindings.lua
 hypr/looknfeel.lua           animation block appended to ~/.config/hypr/looknfeel.lua
 hypr/zml-perf.lua            lighter blur and Chrome floating from its first frame
+uwsm/20-zml-cluj-font        OMARCHY_MENU_FONT=Inter for the shell's menus and zml widgets
 hypr/input.lua               mouse block appended to ~/.config/hypr/input.lua
 hypr/autostart.lua           Solaar autostart block (--mx-master)
 solaar/rules.yaml            MX Master 3S gesture button and gestures (--mx-master)
@@ -252,6 +275,6 @@ solaar/mx-master.py          turns gesture mode on or off in Solaar's settings
 - **WhiteSur icons** are by vinceliuice ([WhiteSur-icon-theme](https://github.com/vinceliuice/WhiteSur-icon-theme),
   GPL-3.0). They are downloaded at install time, not stored here.
 - **Icon glyphs** come from Omarchy's own Papercraft icon set and are generated on your machine.
-  The `zml.active-window` widget is adapted from Omarchy's built-in one. Both are Omarchy's work,
+  The `zml.active-window` and `zml.clock` widgets are adapted from Omarchy's built-in ones. Both are Omarchy's work,
   under Omarchy's license.
 - Not affiliated with Apple. "macOS-style" only describes the look.
