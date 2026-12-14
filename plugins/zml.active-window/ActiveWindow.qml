@@ -19,11 +19,19 @@ BarWidget {
   readonly property bool tooltipHovered: visible && opacity > 0 && mouseArea.containsMouse
 
   visible: title !== "" && !vertical
-  implicitWidth: visible ? Math.min(maxLabelWidth, labelText.implicitWidth) + Style.spacing.controlPaddingX * 2 : 0
+  implicitWidth: visible ? Math.min(maxLabelWidth, Math.ceil(labelMetrics.advanceWidth)) + Style.spacing.controlPaddingX * 2 : 0
   implicitHeight: barSize
 
   Behavior on implicitWidth {
     NumberAnimation { duration: Style.duration(180); easing.type: Easing.OutCubic }
+  }
+
+  // Measured apart from the visible Text, whose width follows the widget's:
+  // reading labelText.implicitWidth here made a binding loop.
+  TextMetrics {
+    id: labelMetrics
+    font: labelText.font
+    text: root.title
   }
 
   Item {
