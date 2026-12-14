@@ -26,7 +26,7 @@ More: [app switcher over the full desktop](screenshots/app-switcher.jpg), [deskt
 
 | Part | What it does |
 |---|---|
-| **Glass Coast theme** | Light macOS-like palette (`#F5F5F7` background, `#1D1D1F` text, blue accent) with four coastal/landscape wallpapers. |
+| **Glass Coast theme** | Light macOS-like palette (`#F5F5F7` background, `#1D1D1F` text, blue accent) with a desert photo as the default wallpaper and four coastal/landscape ones. |
 | **Clean Slate theme** | Optional minimalist light theme: off-white, charcoal and a slate-blue accent. |
 | **Squircle icons** | Every app icon from Omarchy's Papercraft set redrawn as a white glyph on a flat, colored, rounded-square tile. |
 | **Menu bar** | Omarchy menu at top left, the focused app's name in bold beside it, status icons on the right, clock at the far right (`Wed 9 Dec  21:17`), glassy background, no workspace numbers. |
@@ -84,7 +84,7 @@ points at the newest one. Running it again is safe.
 If you'd rather do it by hand, these are the same steps:
 
 1. **Themes:** copy `themes/<name>/colors.toml` to `~/.config/omarchy/themes/<name>/`,
-   then download each wallpaper listed in `themes/<name>/wallpapers.txt` into
+   copy any `themes/<name>/backgrounds/` files, then download each wallpaper listed in `themes/<name>/wallpapers.txt` into
    `~/.config/omarchy/themes/<name>/backgrounds/` under the name given there.
    Convert any PNG to JPEG.
 2. **Icons:** `python3 icons/make_squircle.py` writes the set to `~/.config/omarchy/icons/squircle/`.
@@ -271,7 +271,7 @@ and text size.
 
 ```
 install.sh / uninstall.sh
-themes/glass-coast/   colors.toml, wallpapers.txt (sources)
+themes/glass-coast/   colors.toml, wallpapers.txt (sources), backgrounds/0-desert.jpg (default wallpaper)
 themes/clean-slate/   colors.toml, wallpapers.txt (sources)
 icons/make_squircle.py   builds the Squircle icon set from Omarchy's Papercraft templates
 icons/make_whitesur.py   builds the WhiteSur icon set (--whitesur)
@@ -298,9 +298,10 @@ solaar/mx-master.py          turns gesture mode on or off in Solaar's settings
 
 ## Credits
 
-- **Wallpapers** are photographs from [wallhaven.cc](https://wallhaven.cc). They aren't stored in
-  this repository; the installer downloads them from the URLs in `themes/*/wallpapers.txt`.
-  Their copyright stays with their authors.
+- **Wallpapers:** the default Glass Coast wallpaper (`themes/glass-coast/backgrounds/0-desert.jpg`)
+  is the repository author's own photo. The others are photographs from [wallhaven.cc](https://wallhaven.cc).
+  They aren't stored in this repository; the installer downloads them from the URLs in
+  `themes/*/wallpapers.txt`. Their copyright stays with their authors.
 - **WhiteSur icons** are by vinceliuice ([WhiteSur-icon-theme](https://github.com/vinceliuice/WhiteSur-icon-theme),
   GPL-3.0). They are downloaded at install time, not stored here.
 - **Icon glyphs** come from Omarchy's own Papercraft icon set and are generated on your machine.

@@ -102,6 +102,8 @@ install_theme() {
   say "Installing theme $slug"
   mkdir -p "$dir/backgrounds"
   cp "$REPO/themes/$slug/colors.toml" "$dir/colors.toml"
+  # Wallpapers kept in the repo (the default comes first by name), then the downloaded ones.
+  [[ -d $REPO/themes/$slug/backgrounds ]] && cp "$REPO/themes/$slug/backgrounds/"* "$dir/backgrounds/"
   local tmp; tmp="$(mktemp -d)"
   while read -r name url; do
     [[ -z $name || $name == \#* ]] && continue
