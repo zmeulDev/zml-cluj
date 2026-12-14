@@ -137,15 +137,18 @@ Item {
       readonly property int slotSize: iconSize + iconInset * 2
       // The band between the icons and the screen edge, where the dots sit.
       readonly property int band: iconInset + gap
-      readonly property int dot: Math.max(4, Math.round(iconSize * 0.12))
+      // The dock leaves only Style.spacing.sm between its icons and its shelf's
+      // edge, so the dot is small enough to sit there without touching either.
+      readonly property int dot: Math.max(3, Math.round(iconSize * 0.08))
       // Dots are centered right at the icons' edge (icon tiles have a little
       // transparent padding), so the strip reaches a dot's width past the band.
       readonly property int thickness: band + dot
       // Dot center measured from the strip's screen-edge side, and from its top/left.
       // Centered between the shelf's edge (DockWindow.qml's shelf inset) and the
-      // icon tile's visible edge: tiles leave 16/256 of transparent padding.
+      // icons' drawn edge, which sits about a pixel inside their box: round icons
+      // like Chrome's reach it, so no tile padding is assumed.
       readonly property int shelfInset: iconInset - Style.spacing.sm
-      readonly property real centerFromEdge: gap + (shelfInset + iconInset + iconSize * 16 / 256) / 2
+      readonly property real centerFromEdge: gap + (shelfInset + iconInset) / 2 + 1
       readonly property real centerFromStart: (root.position === "bottom" || root.position === "right")
         ? thickness - centerFromEdge : centerFromEdge
 
