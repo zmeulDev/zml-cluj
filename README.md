@@ -36,6 +36,8 @@ More: [app switcher over the full desktop](screenshots/app-switcher.jpg), [deskt
 | **Dock** | Bottom, glassy, always visible. |
 | **Windows** | Floating by default (like macOS) with rounded corners. |
 | **Text size 13** | Makes the dock icons 39px (the dock's size follows the text size). |
+| **Mouse** | Adaptive pointer acceleration and click-to-focus, like macOS: a window comes forward only when you click it, while scrolling still goes to the window under the cursor. |
+| **MX Master 3S** (optional) | With `--mx-master`, the gesture button under the thumb opens the app switcher (through Solaar). |
 | **Keybindings** | Super+Tab / Super+Shift+Tab open the app switcher. Super+number workspace keys are removed. |
 
 ## Requirements
@@ -62,6 +64,8 @@ Options:
 | `--keep-workspace-keys` | Keep the Super+number workspace keybindings. |
 | `--no-bar` | Leave your top bar layout alone. |
 | `--whitesur` | Use macOS Big Sur-style [WhiteSur](https://github.com/vinceliuice/WhiteSur-icon-theme) icons in the dock and apps instead of Squircle (see below). |
+| `--no-mouse` | Leave your mouse settings alone. |
+| `--mx-master` | Install Solaar and make the Logitech MX Master 3S gesture button open the app switcher (see below). Asks for your password. |
 
 The installer backs up everything it changes first: `~/.config/omarchy/shell.json`,
 `~/.config/hypr/bindings.lua`, `looknfeel.lua` and `hyprland.lua`, any plugins with the same names, and your theme,
@@ -90,6 +94,7 @@ If you'd rather do it by hand, these are the same steps:
    **Animations:** append `hypr/looknfeel.lua` to `~/.config/hypr/looknfeel.lua`, copy
    `hypr/zml-perf.lua` to `~/.config/hypr/`, and add `require("hypr.zml-perf")` as the
    last line of `~/.config/hypr/hyprland.lua`.
+   **Mouse:** append `hypr/input.lua` to `~/.config/hypr/input.lua`.
 7. **Windows and text:** `omarchy hyprland corners rounded`,
    `omarchy hyprland workspace layout default floating`, `omarchy display text size 13`.
 8. **Apply:** `omarchy theme set glass-coast`, `omarchy icons set squircle`, `omarchy restart shell`.
@@ -124,6 +129,28 @@ Switch between icon sets at any time with `omarchy icons set squircle` or `omarc
 To pick different WhiteSur icons for system apps, edit `SYSTEM` in `icons/make_whitesur.py`,
 then run it again and `omarchy icons set whitesur`.
 
+## Mouse and the MX Master 3S
+
+`hypr/input.lua` sets the mouse to behave like on a Mac: adaptive acceleration
+(the pointer goes further the faster you move), and click-to-focus (`follow_mouse = 2`),
+so moving over a window doesn't bring it forward, but the scroll wheel still scrolls
+whatever is under the cursor. The scroll direction stays classic
+(`natural_scroll = false`); set it to `true` in `~/.config/hypr/input.lua` for
+macOS's "natural" direction.
+
+With `--mx-master`, the installer also:
+
+1. installs [Solaar](https://github.com/pwr-Solaar/Solaar) (`omarchy pkg add solaar`),
+2. diverts the MX Master 3S gesture button to Solaar
+   (`solaar config "MX Master 3S" divert-keys "Mouse Gesture Button" Diverted`),
+3. copies `solaar/rules.yaml` to `~/.config/solaar/`: pressing the button runs
+   `omarchy-shell -q shell summon zml.app-switcher '{"step":1}'`,
+4. starts Solaar hidden at login (`hypr/autostart.lua`, appended to `~/.config/hypr/autostart.lua`).
+
+Press the gesture button to open the app switcher, press it again to move along,
+then click an app (or press Enter) to switch to it. Esc cancels. The back and forward
+buttons and the thumb wheel work without Solaar.
+
 ## Animations and blur
 
 `hypr/looknfeel.lua` makes window animations shorter and firmer, closer to macOS
@@ -155,7 +182,8 @@ After editing a plugin's files, run `omarchy restart shell` to load the change.
 ./uninstall.sh --keep-themes  # same, but keeps the two themes
 ```
 
-This removes the plugins, the icon set and the keybinding block. It then restores
+This removes the plugins, the icon set, the keybinding and mouse blocks and the
+MX Master gesture button rule (the solaar package stays installed). It then restores
 your previous `shell.json` (bar and dock), theme, icon set, window layout, corners
 and text size.
 
@@ -202,6 +230,9 @@ plugins/zml.desktop-menu/    right-click menu on the desktop
 hypr/bindings.lua            keybinding block appended to ~/.config/hypr/bindings.lua
 hypr/looknfeel.lua           animation block appended to ~/.config/hypr/looknfeel.lua
 hypr/zml-perf.lua            lighter blur and Chrome floating from its first frame
+hypr/input.lua               mouse block appended to ~/.config/hypr/input.lua
+hypr/autostart.lua           Solaar autostart block (--mx-master)
+solaar/rules.yaml            MX Master 3S gesture button -> app switcher (--mx-master)
 ```
 
 ## Credits

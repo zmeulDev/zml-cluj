@@ -2,7 +2,7 @@
 # zml-cluj: a macOS-style setup for Omarchy.
 # Installs the Glass Coast (and Clean Slate) themes, the Squircle icon set,
 # a macOS-style menu bar, a Super+Tab app switcher, open-app dots under the
-# dock, and the matching dock, window and keybinding settings.
+# dock, and the matching dock, window, mouse and keybinding settings.
 #
 # Usage: ./install.sh [options]
 #   --theme <glass-coast|clean-slate>  Theme to switch to (default: glass-coast)
@@ -12,6 +12,9 @@
 #   --no-bar              Leave the top bar layout alone
 #   --whitesur            Use macOS Big Sur-style WhiteSur icons instead of
 #                         Squircle (downloads WhiteSur from GitHub, ~200 MB)
+#   --no-mouse            Leave the mouse settings alone
+#   --mx-master           Install Solaar and make the Logitech MX Master 3S
+#                         gesture button open the app switcher (needs sudo)
 #   -h, --help            Show this help
 #
 # Everything it changes is backed up first to
@@ -26,6 +29,8 @@ SET_FLOATING=1
 KEEP_WORKSPACE_KEYS=0
 SET_BAR=1
 WHITESUR=0
+SET_MOUSE=1
+MX_MASTER=0
 
 while (( $# )); do
   case "$1" in
@@ -35,7 +40,9 @@ while (( $# )); do
     --keep-workspace-keys) KEEP_WORKSPACE_KEYS=1 ;;
     --no-bar) SET_BAR=0 ;;
     --whitesur) WHITESUR=1 ;;
-    -h|--help) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --no-mouse) SET_MOUSE=0 ;;
+    --mx-master) MX_MASTER=1 ;;
+    -h|--help) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
   shift
@@ -65,6 +72,9 @@ say "Backing up current settings to $BACKUP"
 [[ -f $BINDINGS ]] && cp -a "$BINDINGS" "$BACKUP/bindings.lua"
 [[ -f $HOME/.config/hypr/looknfeel.lua ]] && cp -a "$HOME/.config/hypr/looknfeel.lua" "$BACKUP/looknfeel.lua"
 [[ -f $HOME/.config/hypr/hyprland.lua ]] && cp -a "$HOME/.config/hypr/hyprland.lua" "$BACKUP/hyprland.lua"
+[[ -f $HOME/.config/hypr/input.lua ]] && cp -a "$HOME/.config/hypr/input.lua" "$BACKUP/input.lua"
+[[ -f $HOME/.config/hypr/autostart.lua ]] && cp -a "$HOME/.config/hypr/autostart.lua" "$BACKUP/autostart.lua"
+[[ -f $HOME/.config/solaar/rules.yaml ]] && cp -a "$HOME/.config/solaar/rules.yaml" "$BACKUP/solaar-rules.yaml"
 {
   echo "theme=$(omarchy theme current 2>/dev/null || true)"
   echo "icons=$(omarchy icons current 2>/dev/null || true)"
@@ -187,6 +197,31 @@ install -m 644 "$REPO/hypr/zml-perf.lua" "$HOME/.config/hypr/zml-perf.lua"
 if [[ -f $HOME/.config/hypr/hyprland.lua ]] && ! grep -q 'require("hypr.zml-perf")' "$HOME/.config/hypr/hyprland.lua"; then
   printf '\n-- zml-cluj: lighter blur, after the toggles\nrequire("hypr.zml-perf")\n' >>"$HOME/.config/hypr/hyprland.lua"
 fi
+
+# --- Mouse ---------------------------------------------------------------------------------------
+if (( SET_MOUSE )); then
+  say "macOS-like mouse: adaptive acceleration, click to focus"
+  INPUT="$HOME/.config/hypr/input.lua"
+  touch "$INPUT"
+  sed -i '/^-- >>> zml-cluj mouse >>>$/,/^-- <<< zml-cluj mouse <<<$/d' "$INPUT"
+  printf '\n%s\n' "$(cat "$REPO/hypr/input.lua")" >>"$INPUT"
+fi
+
+if (( MX_MASTER )); then
+  say "MX Master 3S: gesture button opens the app switcher (Solaar)"
+  omarchy pkg add solaar
+  mkdir -p "$HOME/.config/solaar"
+  install -m 644 "$REPO/solaar/rules.yaml" "$HOME/.config/solaar/rules.yaml"
+  solaar config "MX Master 3S" divert-keys "Mouse Gesture Button" Diverted >/dev/null 2>&1 \
+    || warn "Could not reach the MX Master 3S; turn it on and run: solaar config \"MX Master 3S\" divert-keys \"Mouse Gesture Button\" Diverted"
+  AUTOSTART="$HOME/.config/hypr/autostart.lua"
+  touch "$AUTOSTART"
+  sed -i '/^-- >>> zml-cluj solaar >>>$/,/^-- <<< zml-cluj solaar <<<$/d' "$AUTOSTART"
+  printf '\n%s\n' "$(cat "$REPO/hypr/autostart.lua")" >>"$AUTOSTART"
+  pkill -f 'bin/solaar' 2>/dev/null || true
+  setsid uwsm-app -- solaar --window=hide >/dev/null 2>&1 &
+fi
+
 hyprctl reload >/dev/null
 errors="$(hyprctl configerrors 2>/dev/null || true)"
 [[ -z ${errors//[[:space:]]/} ]] || warn "Hyprland reports config errors: $errors"

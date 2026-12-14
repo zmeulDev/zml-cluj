@@ -4,8 +4,9 @@
 # Usage: ./uninstall.sh [--keep-themes]
 #
 # Restores the settings saved by the most recent install
-# (~/.local/state/zml-cluj/latest), removes the plugins, the Squircle icon set
-# and the keybinding block, and (unless --keep-themes) the two themes.
+# (~/.local/state/zml-cluj/latest), removes the plugins, the Squircle icon set,
+# the keybinding and mouse blocks and the Solaar rule, and (unless
+# --keep-themes) the two themes. The solaar package itself stays installed.
 
 set -euo pipefail
 
@@ -47,6 +48,19 @@ say "Removing the animation and blur tweaks"
 [[ -f $HOME/.config/hypr/looknfeel.lua ]] && sed -i '/^-- >>> zml-cluj animations >>>$/,/^-- <<< zml-cluj animations <<<$/d' "$HOME/.config/hypr/looknfeel.lua"
 [[ -f $HOME/.config/hypr/hyprland.lua ]] && sed -i '/^-- zml-cluj: lighter blur, after the toggles$/d; /^require("hypr.zml-perf")$/d' "$HOME/.config/hypr/hyprland.lua"
 rm -f "$HOME/.config/hypr/zml-perf.lua"
+
+say "Removing the mouse settings"
+[[ -f $HOME/.config/hypr/input.lua ]] && sed -i '/^-- >>> zml-cluj mouse >>>$/,/^-- <<< zml-cluj mouse <<<$/d' "$HOME/.config/hypr/input.lua"
+if [[ -f $HOME/.config/hypr/autostart.lua ]] && grep -q '^-- >>> zml-cluj solaar >>>$' "$HOME/.config/hypr/autostart.lua"; then
+  say "Removing the MX Master 3S gesture button rule"
+  sed -i '/^-- >>> zml-cluj solaar >>>$/,/^-- <<< zml-cluj solaar <<<$/d' "$HOME/.config/hypr/autostart.lua"
+  if [[ -f $BACKUP/solaar-rules.yaml ]]; then
+    cp -a "$BACKUP/solaar-rules.yaml" "$HOME/.config/solaar/rules.yaml"
+  elif grep -q '^# zml-cluj:' "$HOME/.config/solaar/rules.yaml" 2>/dev/null; then
+    rm -f "$HOME/.config/solaar/rules.yaml"
+  fi
+  command -v solaar >/dev/null && solaar config "MX Master 3S" divert-keys "Mouse Gesture Button" Regular >/dev/null 2>&1 || true
+fi
 hyprctl reload >/dev/null
 
 say "Restoring window, text and icon settings"
