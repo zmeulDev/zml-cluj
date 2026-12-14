@@ -251,6 +251,15 @@ else
 fi
 printf '\n%s\n' "$block" >>"$BINDINGS"
 
+# --- Dock guard ---------------------------------------------------------------------------------
+# The Omarchy shell can lose the dock when the monitor goes away and comes back.
+say "Dock guard: bring the dock back after the screen turns off"
+install -D -m 755 "$REPO/hypr/dock-guard.sh" "$HOME/.local/share/zml-cluj/dock-guard.sh"
+AUTOSTART="$HOME/.config/hypr/autostart.lua"
+touch "$AUTOSTART"
+sed -i '/^-- >>> zml-cluj dock >>>$/,/^-- <<< zml-cluj dock <<<$/d' "$AUTOSTART"
+printf '\n%s\n' "$(cat "$REPO/hypr/dock-guard.lua")" >>"$AUTOSTART"
+
 # --- Animations and blur ---------------------------------------------------------------------
 say "Snappier window animations and lighter blur"
 LOOKNFEEL="$HOME/.config/hypr/looknfeel.lua"

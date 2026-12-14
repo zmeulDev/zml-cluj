@@ -44,6 +44,8 @@ fi
 say "Removing the keybinding block"
 [[ -f $BINDINGS ]] && sed -i '/^-- >>> zml-cluj >>>$/,/^-- <<< zml-cluj <<<$/d' "$BINDINGS"
 rm -f "$HOME/.local/share/zml-cluj/hide-app.sh"
+rm -f "$HOME/.local/share/zml-cluj/dock-guard.sh"
+[[ -f $HOME/.config/hypr/autostart.lua ]] && sed -i '/^-- >>> zml-cluj dock >>>$/,/^-- <<< zml-cluj dock <<<$/d' "$HOME/.config/hypr/autostart.lua"
 
 say "Removing the animation and blur tweaks"
 [[ -f $HOME/.config/hypr/looknfeel.lua ]] && sed -i '/^-- >>> zml-cluj animations >>>$/,/^-- <<< zml-cluj animations <<<$/d' "$HOME/.config/hypr/looknfeel.lua"

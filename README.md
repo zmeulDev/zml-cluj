@@ -33,7 +33,7 @@ More: [app switcher over the full desktop](screenshots/app-switcher.jpg), [deskt
 | **App switcher** | Hold Super, tap Tab to cycle open apps (most recent first), release Super to switch. Shift+Tab goes back, Esc cancels. |
 | **Dock dots** | A dot under every dock app with open windows, and a wider accent pill under the focused app. |
 | **Desktop menu** | Right-click the desktop for a menu: New Terminal, Open Files, New Browser Window, Change Wallpaper…, Themes…, Take Screenshot…, Omarchy Menu…, About This Computer. In English or Romanian, following Omarchy's language. |
-| **Dock** | Bottom, glassy, always visible. |
+| **Dock** | Bottom, glassy, always visible. If the dock doesn't come back after the screen turns off (an Omarchy shell glitch when the monitor disconnects while locked), a small guard restarts the shell once you unlock. |
 | **Windows** | Floating by default (like macOS) with rounded corners. |
 | **Font** | [Inter](https://rsms.me/inter/), the open font closest to macOS's SF Pro, at macOS's 13px: apps, menus, popups, the menu bar app name and the clock. Terminals keep JetBrains Mono. |
 | **Cursor** | [apple_cursor](https://github.com/ful1e5/apple_cursor), an open-source cursor drawn after macOS's, at size 24. |
@@ -284,6 +284,8 @@ plugins/zml.dock-dots/       open-app dots under the dock
 plugins/zml.desktop-menu/    right-click menu on the desktop
 hypr/bindings.lua            keybinding block appended to ~/.config/hypr/bindings.lua
 hypr/hide-app.sh             Super+H: minimizes the focused app's windows
+hypr/dock-guard.lua          monitor.added block appended to ~/.config/hypr/autostart.lua
+hypr/dock-guard.sh           restarts the shell after unlock if the dock went missing
 hypr/looknfeel.lua           animation block appended to ~/.config/hypr/looknfeel.lua
 hypr/zml-perf.lua            lighter blur and Chrome floating from its first frame
 uwsm/20-zml-cluj-font        OMARCHY_MENU_FONT=Inter for the shell's menus and zml widgets
