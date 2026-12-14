@@ -192,7 +192,8 @@ omarchy dock background glassy
 omarchy dock visibility always
 
 # --- Keybindings -------------------------------------------------------------------------
-say "Adding keybindings (Super+Tab app switcher)"
+say "Adding keybindings (Super+Tab app switcher, macOS shortcuts)"
+install -D -m 755 "$REPO/hypr/hide-app.sh" "$HOME/.local/share/zml-cluj/hide-app.sh"
 mkdir -p "$(dirname "$BINDINGS")"
 touch "$BINDINGS"
 # Replace an earlier copy of the block, then append the current one.

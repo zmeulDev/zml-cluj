@@ -39,7 +39,7 @@ More: [app switcher over the full desktop](screenshots/app-switcher.jpg), [deskt
 | **Text size 13** | Makes the dock icons 39px (the dock's size follows the text size). |
 | **Mouse** | Adaptive pointer acceleration and click-to-focus, like macOS: a window comes forward only when you click it, while scrolling still goes to the window under the cursor. |
 | **MX Master 3S** (optional) | With `--mx-master`, the gesture button under the thumb works like in Logi Options+ on a Mac: click for the app switcher, hold and move for the app library, minimize, and the previous or next workspace (through Solaar). |
-| **Keybindings** | Super+Tab / Super+Shift+Tab open the app switcher. Super+number workspace keys are removed. |
+| **Keybindings** | Super+Tab / Super+Shift+Tab open the app switcher, and the macOS shortcuts below work with Super as Cmd. Super+number workspace keys are removed. |
 
 ## Requirements
 
@@ -92,7 +92,7 @@ If you'd rather do it by hand, these are the same steps:
    center sections, move their widgets to `right`, and put `omarchy.clock` last
    with `"format": "ddd d MMM  HH:mm"`, renamed to `zml.clock`. Remove `omarchy.workspaces`.
 5. **Dock:** `omarchy dock position bottom`, `omarchy dock background glassy`, `omarchy dock visibility always`.
-6. **Keybindings:** append `hypr/bindings.lua` to `~/.config/hypr/bindings.lua`, then run `hyprctl reload`.
+6. **Keybindings:** copy `hypr/hide-app.sh` to `~/.local/share/zml-cluj/hide-app.sh` (executable), append `hypr/bindings.lua` to `~/.config/hypr/bindings.lua`, then run `hyprctl reload`.
    **Animations:** append `hypr/looknfeel.lua` to `~/.config/hypr/looknfeel.lua`, copy
    `hypr/zml-perf.lua` to `~/.config/hypr/`, and add `require("hypr.zml-perf")` as the
    last line of `~/.config/hypr/hyprland.lua`.
@@ -110,6 +110,21 @@ If you'd rather do it by hand, these are the same steps:
 - **Desktop menu:** right-click the bare desktop. Use the arrow keys and Enter, or click. Esc or a click elsewhere closes it.
   Double-clicking the desktop does nothing; the wallpaper and theme pickers are in the menu.
 - **Move or resize a floating window:** hold Super and drag with the left mouse button to move it, or the right button to resize it.
+- **macOS shortcuts** (Super is Cmd):
+
+  | Keys | Does |
+  |---|---|
+  | Super+Space | Search apps, like Spotlight |
+  | Super+Alt+Space | Omarchy menu (was Super+Space) |
+  | Super+Shift+3 | Screenshot of the whole screen, saved |
+  | Super+Shift+4 | Screenshot of a region |
+  | Super+Shift+5 | Capture menu (screenshots and screen recording) |
+  | Super+Ctrl+Q | Lock the screen |
+  | Super+H | Hide the app: its windows on this workspace go to the dock |
+  | Super+Alt+Esc | Force quit the focused app |
+
+  Super+C/V/X, Super+Q, Super+W and Super+M already work like on a Mac in Omarchy.
+  With `--keep-workspace-keys`, Super+Shift+3/4/5 take screenshots instead of moving a window to workspace 3-5.
 - **Change theme:** `omarchy theme set clean-slate` or `omarchy theme set glass-coast`.
   The icons keep their own colors in every theme.
 
@@ -258,6 +273,7 @@ plugins/zml.app-switcher/    Super+Tab app switcher overlay
 plugins/zml.dock-dots/       open-app dots under the dock
 plugins/zml.desktop-menu/    right-click menu on the desktop
 hypr/bindings.lua            keybinding block appended to ~/.config/hypr/bindings.lua
+hypr/hide-app.sh             Super+H: minimizes the focused app's windows
 hypr/looknfeel.lua           animation block appended to ~/.config/hypr/looknfeel.lua
 hypr/zml-perf.lua            lighter blur and Chrome floating from its first frame
 uwsm/20-zml-cluj-font        OMARCHY_MENU_FONT=Inter for the shell's menus and zml widgets
