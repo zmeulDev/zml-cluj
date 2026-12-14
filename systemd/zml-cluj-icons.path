@@ -1,0 +1,11 @@
+[Unit]
+Description=zml-cluj: watch for apps being installed or removed
+
+[Path]
+# Packages (pacman, AUR) and web apps.
+PathChanged=/usr/share/applications
+PathChanged=%h/.local/share/applications
+Unit=zml-cluj-icons.service
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,6 @@
+[Unit]
+Description=zml-cluj: draw a new app's icon at the same size as the rest
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/share/zml-cluj/refresh-icons.sh

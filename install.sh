@@ -141,6 +141,14 @@ if (( WHITESUR )); then
   # Omarchy sets Adwaita for GTK/Qt on every theme switch; this hook puts WhiteSur back.
   mkdir -p "$CONFIG/hooks/theme-set.d"
   install -m 755 "$REPO/hooks/whitesur-icons.sh" "$CONFIG/hooks/theme-set.d/whitesur-icons.sh"
+  # An app installed later gets its icon drawn at the same size: a systemd user
+  # unit watches the application directories and redraws the set.
+  install -D -m 755 "$REPO/icons/make_whitesur.py" "$HOME/.local/share/zml-cluj/make_whitesur.py"
+  install -D -m 755 "$REPO/icons/refresh-icons.sh" "$HOME/.local/share/zml-cluj/refresh-icons.sh"
+  install -D -m 644 "$REPO/systemd/zml-cluj-icons.path" "$HOME/.config/systemd/user/zml-cluj-icons.path"
+  install -D -m 644 "$REPO/systemd/zml-cluj-icons.service" "$HOME/.config/systemd/user/zml-cluj-icons.service"
+  systemctl --user daemon-reload
+  systemctl --user enable --now zml-cluj-icons.path >/dev/null 2>&1 || warn "could not start zml-cluj-icons.path; new apps' icons won't be resized"
   ICON_SET="whitesur"
 fi
 

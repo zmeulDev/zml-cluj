@@ -104,6 +104,10 @@ rm -rf "${CONFIG:?}/icons/squircle" "${CONFIG:?}/icons/whitesur"
 if [[ -f $CONFIG/hooks/theme-set.d/whitesur-icons.sh ]]; then
   say "Removing the WhiteSur icon theme"
   rm -f "$CONFIG/hooks/theme-set.d/whitesur-icons.sh"
+  systemctl --user disable --now zml-cluj-icons.path >/dev/null 2>&1 || true
+  rm -f "$HOME/.config/systemd/user/zml-cluj-icons.path" "$HOME/.config/systemd/user/zml-cluj-icons.service"
+  systemctl --user daemon-reload
+  rm -f "$HOME/.local/share/zml-cluj/make_whitesur.py" "$HOME/.local/share/zml-cluj/refresh-icons.sh"
   rm -rf "$HOME/.local/share/icons/WhiteSur" "$HOME/.local/share/icons/WhiteSur-light" "$HOME/.local/share/icons/WhiteSur-dark"
   gsettings set org.gnome.desktop.interface icon-theme "Adwaita" 2>/dev/null || true
   command -v omarchy-theme-set-qt >/dev/null && omarchy-theme-set-qt || true

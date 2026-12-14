@@ -151,7 +151,9 @@ With `--whitesur`, the installer:
    and terminal's own icons; run the script again after changing either default.
    Every icon in the set, WhiteSur's or the app's own, is drawn at the same visible size
    (206 of 256 px, like macOS), so all dock icons line up and leave room for the dots.
-   Run the script again after installing an app, so its icon joins the set.
+   A systemd user unit (`zml-cluj-icons.path`) watches the application directories and
+   redraws the set about ten seconds after an app is installed or removed, so a new app's
+   icon joins it on its own. `./uninstall.sh` removes the unit.
 3. Installs `hooks/whitesur-icons.sh` as a `theme-set` hook. It makes GTK and Qt apps use
    WhiteSur-light (light themes) or WhiteSur-dark (dark themes). Omarchy sets Adwaita on
    every theme switch, so the hook puts WhiteSur back each time.
