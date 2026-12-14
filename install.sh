@@ -15,6 +15,7 @@
 #   --no-mouse            Leave the mouse settings alone
 #   --no-font             Keep the current interface font (default: Inter)
 #   --no-cursor           Keep the current cursor (default: macOS cursor)
+#   --no-gtk              Keep the current GTK theme (default: WhiteSur)
 #   --mx-master           Install Solaar and set up the Logitech MX Master 3S
 #                         gesture button like Logi Options+ (needs sudo)
 #   -h, --help            Show this help
@@ -34,6 +35,7 @@ WHITESUR=0
 SET_MOUSE=1
 SET_FONT=1
 SET_CURSOR=1
+SET_GTK=1
 MX_MASTER=0
 
 while (( $# )); do
@@ -47,8 +49,9 @@ while (( $# )); do
     --no-mouse) SET_MOUSE=0 ;;
     --no-font) SET_FONT=0 ;;
     --no-cursor) SET_CURSOR=0 ;;
+    --no-gtk) SET_GTK=0 ;;
     --mx-master) MX_MASTER=1 ;;
-    -h|--help) sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
   shift
@@ -89,6 +92,7 @@ say "Backing up current settings to $BACKUP"
   echo "text_size=$(omarchy display text size 2>/dev/null | sed -n 's/^text size: \([0-9]*\).*/\1/p')"
   echo "font_name=$(gsettings get org.gnome.desktop.interface font-name 2>/dev/null || true)"
   echo "document_font_name=$(gsettings get org.gnome.desktop.interface document-font-name 2>/dev/null || true)"
+  echo "gtk_theme=$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null || true)"
   echo "cursor_theme=$(gsettings get org.gnome.desktop.interface cursor-theme 2>/dev/null || true)"
 } >"$BACKUP/settings.env"
 ln -sfn "$BACKUP" "$HOME/.local/state/zml-cluj/latest"
@@ -189,6 +193,24 @@ if (( SET_CURSOR )); then
   install -m 644 "$REPO/uwsm/21-zml-cluj-cursor" "$HOME/.config/uwsm/env.d/21-zml-cluj-cursor"
   hyprctl eval 'hl.env("XCURSOR_THEME", "macOS")' >/dev/null || true
   hyprctl setcursor macOS 24 >/dev/null || true
+fi
+
+# --- GTK theme ----------------------------------------------------------------------------------
+if (( SET_GTK )); then
+  # WhiteSur's prebuilt light and dark themes, pinned to a known commit, for this user only.
+  say "The WhiteSur GTK theme (macOS-style GTK windows and dialogs)"
+  WHITESUR_GTK="https://raw.githubusercontent.com/vinceliuice/WhiteSur-gtk-theme/d5782652d412137e26fb8ff55b55a5572e4c6995/release"
+  mkdir -p "$HOME/.themes"
+  for variant in Light Dark; do
+    [[ -d $HOME/.themes/WhiteSur-$variant/gtk-3.0 ]] && continue
+    src="$(mktemp -d)"
+    curl -fsSL --max-time 120 "$WHITESUR_GTK/WhiteSur-$variant.tar.xz" -o "$src/theme.tar.xz"
+    tar -xJf "$src/theme.tar.xz" -C "$HOME/.themes" "WhiteSur-$variant"
+    rm -rf "$src"
+  done
+  # Omarchy sets Adwaita on every theme switch; this hook puts WhiteSur back.
+  mkdir -p "$CONFIG/hooks/theme-set.d"
+  install -m 755 "$REPO/hooks/whitesur-gtk.sh" "$CONFIG/hooks/theme-set.d/whitesur-gtk.sh"
 fi
 
 # --- Top bar: macOS menu bar layout ------------------------------------------------------
