@@ -142,8 +142,10 @@ Item {
       // transparent padding), so the strip reaches a dot's width past the band.
       readonly property int thickness: band + dot
       // Dot center measured from the strip's screen-edge side, and from its top/left.
-      // A few pixels clear of the icon tiles, still inside the dock's shelf.
-      readonly property real centerFromEdge: band - 4
+      // Centered between the shelf's edge (DockWindow.qml's shelf inset) and the
+      // icon tile's visible edge: tiles leave 16/256 of transparent padding.
+      readonly property int shelfInset: iconInset - Style.spacing.sm
+      readonly property real centerFromEdge: gap + (shelfInset + iconInset + iconSize * 16 / 256) / 2
       readonly property real centerFromStart: (root.position === "bottom" || root.position === "right")
         ? thickness - centerFromEdge : centerFromEdge
 
