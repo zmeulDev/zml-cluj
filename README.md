@@ -39,7 +39,7 @@ More: [app switcher over the full desktop](screenshots/app-switcher.jpg), [deskt
 | **Cursor** | [apple_cursor](https://github.com/ful1e5/apple_cursor), an open-source cursor drawn after macOS's, at size 24. |
 | **GTK theme** | [WhiteSur](https://github.com/vinceliuice/WhiteSur-gtk-theme) for GTK windows and dialogs (Open/Save in Chrome, Disks…), light or dark with the Omarchy theme. Qt apps (Folio, Plain…), Flutter apps (LocalSend) and libadwaita apps (Papers) keep their own look. |
 | **Text size 13** | Makes the dock icons 39px (the dock's size follows the text size). |
-| **Mouse** | Adaptive pointer acceleration and click-to-focus, like macOS: a window comes forward only when you click it, while scrolling still goes to the window under the cursor. |
+| **Mouse** | Adaptive pointer acceleration and click-to-focus, like macOS: a window comes forward only when you click it, while scrolling still goes to the window under the cursor. The cursor never jumps on its own. |
 | **MX Master 3S** (optional) | With `--mx-master`, the gesture button under the thumb works like in Logi Options+ on a Mac: click for the app switcher, hold and move for the app library, minimize, and the previous or next workspace (through Solaar). |
 | **Keybindings** | Super+Tab / Super+Shift+Tab open the app switcher, and the macOS shortcuts below work with Super as Cmd. Super+number workspace keys are removed. |
 
@@ -169,7 +169,9 @@ then run it again and `omarchy icons set whitesur`.
 so moving over a window doesn't bring it forward, but the scroll wheel still scrolls
 whatever is under the cursor. The scroll direction stays classic
 (`natural_scroll = false`); set it to `true` in `~/.config/hypr/input.lua` for
-macOS's "natural" direction.
+macOS's "natural" direction. The cursor also never moves by itself
+(`cursor.no_warps = true`): Hyprland otherwise jumps it to the center of the
+window that takes focus, for example after you minimize a window.
 
 With `--mx-master`, the installer also:
 
