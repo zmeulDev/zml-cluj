@@ -11,4 +11,7 @@ hl.animation({ leaf = "fadeOut", enabled = true, speed = 1.0, bezier = "macOut" 
 hl.animation({ leaf = "border", enabled = true, speed = 2.5, bezier = "macOut" })
 hl.animation({ leaf = "layersIn", enabled = true, speed = 2.0, bezier = "macOut", style = "fade" })
 hl.animation({ leaf = "layersOut", enabled = true, speed = 1.0, bezier = "macOut", style = "fade" })
+-- Notification Center's glass cards blur what's behind them; the QML slides
+-- them in, so the compositor adds no animation of its own.
+hl.layer_rule({ match = { namespace = "^zml-notification-center$" }, blur = true, ignore_alpha = 0.3, no_anim = true })
 -- <<< zml-cluj animations <<<

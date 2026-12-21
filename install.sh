@@ -20,6 +20,8 @@
 #                         gesture button like Logi Options+ (needs sudo)
 #   --no-snap             Skip macOS-style window tiling (zml.snap)
 #   --no-frame            Skip the rounded top screen corners (zml.frame)
+#   --no-notification-center
+#                         Skip Notification Center (zml.notification-center)
 #   -h, --help            Show this help
 #
 # Everything it changes is backed up first to
@@ -41,6 +43,7 @@ SET_GTK=1
 MX_MASTER=0
 SET_SNAP=1
 SET_FRAME=1
+SET_NC=1
 
 while (( $# )); do
   case "$1" in
@@ -57,7 +60,8 @@ while (( $# )); do
     --mx-master) MX_MASTER=1 ;;
     --no-snap) SET_SNAP=0 ;;
     --no-frame) SET_FRAME=0 ;;
-    -h|--help) sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --no-notification-center) SET_NC=0 ;;
+    -h|--help) sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
   shift
@@ -163,8 +167,9 @@ say "Installing shell plugins"
 mkdir -p "$CONFIG/plugins"
 for plugin in "$REPO"/plugins/*/; do
   id="$(basename "$plugin")"
-  if { [[ $id == zml.snap ]] && (( ! SET_SNAP )); } || { [[ $id == zml.frame ]] && (( ! SET_FRAME )); }; then
-    # --no-snap / --no-frame: take away a copy an earlier install left.
+  if { [[ $id == zml.snap ]] && (( ! SET_SNAP )); } || { [[ $id == zml.frame ]] && (( ! SET_FRAME )); } \
+     || { [[ $id == zml.notification-center ]] && (( ! SET_NC )); }; then
+    # --no-snap / --no-frame / --no-notification-center: take away a copy an earlier install left.
     if [[ -d $CONFIG/plugins/$id ]]; then
       omarchy plugin disable "$id" 2>/dev/null || true
       rm -rf "${CONFIG:?}/plugins/$id"
@@ -189,6 +194,10 @@ fi
 if (( SET_FRAME )); then
   omarchy-shell -q shell rescanPlugins >/dev/null 2>&1 || true
   omarchy plugin enable zml.frame
+fi
+if (( SET_NC )); then
+  omarchy-shell -q shell rescanPlugins >/dev/null 2>&1 || true
+  omarchy plugin enable zml.notification-center
 fi
 
 # --- Font -------------------------------------------------------------------------------------

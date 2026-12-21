@@ -320,25 +320,34 @@ Item {
             Item {
               visible: !groupItem.open
               width: parent.width
-              height: visible ? front.height + (groupItem.many ? 14 : 0) : 0
+              height: visible ? front.height + (groupItem.many ? 16 : 0) : 0
 
-              Rectangle {
-                visible: groupItem.many && groupItem.modelData.rows.length > 2
-                x: 24; width: parent.width - 48
-                y: front.height - 16; height: 30
-                radius: 16
-                color: Qt.rgba(front.glass.r, front.glass.g, front.glass.b, 0.5)
-                border.width: 0.5
-                border.color: Qt.rgba(0, 0, 0, 0.10)
-              }
-              Rectangle {
+              // Only the part below the card shows: the card is translucent, so
+              // edges drawn behind it would show through.
+              Item {
                 visible: groupItem.many
-                x: 12; width: parent.width - 24
-                y: front.height - 23; height: 30
-                radius: 16
-                color: Qt.rgba(front.glass.r, front.glass.g, front.glass.b, 0.62)
-                border.width: 0.5
-                border.color: Qt.rgba(0, 0, 0, 0.10)
+                y: front.height
+                width: parent.width
+                height: 16
+                clip: true
+
+                Rectangle {
+                  visible: groupItem.modelData.rows.length > 2
+                  x: 24; width: parent.width - 48
+                  y: -14; height: 30
+                  radius: 16
+                  color: Qt.rgba(front.glass.r, front.glass.g, front.glass.b, 0.55)
+                  border.width: 0.5
+                  border.color: Qt.rgba(0, 0, 0, 0.14)
+                }
+                Rectangle {
+                  x: 12; width: parent.width - 24
+                  y: -21; height: 30
+                  radius: 16
+                  color: Qt.rgba(front.glass.r, front.glass.g, front.glass.b, 0.8)
+                  border.width: 0.5
+                  border.color: Qt.rgba(0, 0, 0, 0.10)
+                }
               }
 
               Card {
