@@ -86,21 +86,26 @@ function unsensorLua(id) {
     "  if prev" + (clean ? " and prev.id == '" + clean + "'" : "") + " then",
     "    if prev.timer then pcall(function() prev.timer:set_enabled(false) end) end",
     "    for _, b in ipairs(prev.binds or {}) do pcall(function() b:unbind() end) end",
+    "    if prev.sub then pcall(function() prev.sub:remove() end) end",
     "    _G.__zml_snap_sensor = nil",
     "  end",
     "end"
   ].join("\n")
 }
 
-// A drag sensor inside Hyprland. While the left button is held on a floating
-// window it watches the pointer, and only when the window is being dragged
-// near a monitor edge does it report where, as custom events:
-//   zml_snap:press:<addr>
+// A drag sensor inside Hyprland. Hyprland gives no event for a window drag,
+// and the titlebar (hyprbars) and Super+drag take the mouse button before any
+// bind sees it. What every drag does give is window.active, once as it starts
+// and once as it ends. So window.active (or a press the binds do see) arms the
+// sensor; if the window then moves it is being dragged, and the next
+// window.active (or release) ends the drag. While dragged near a monitor edge
+// it reports where, as custom events:
 //   zml_snap:edge:<addr>:<monitor>:<x>:<y>:<alt 0|1>  (local logical pixels)
 //   zml_snap:away:<addr>
 //   zml_snap:release:<addr>:<dragged 0|1>:<x>:<y>  (where the window was before)
-// The timer runs only while the button is held. Which zone that is, and when
-// to show it, is decided in the shell (Zones.classifyPointer).
+// The timer runs only while armed: 2 s after a click that isn't a drag, and
+// at most 10 s without movement during one. Which zone that is, and when to
+// show it, is decided in the shell (Zones.classifyPointer).
 function buildSensorLua(opts) {
   var o = opts || {}
   var edge = Math.max(4, Math.min(64, int(o.edge !== undefined ? o.edge : 18)))
@@ -109,52 +114,59 @@ function buildSensorLua(opts) {
     "do",
     "  local EDGE = " + edge,
     "  local IDLE_TICKS = 300",
+    "  local ARM_TICKS = 60",
     "  local st = { id = '" + cleanId(o.id) + "', held = false, dragging = false, addr = nil, sx = 0, sy = 0, sw = 0, sh = 0, near = false, lx = -100, ly = -100, idle = 0, last = '', alt = false, sentAlt = false, binds = {} }",
     "  local function emit(msg) hl.dispatch(hl.dsp.event('zml_snap:' .. msg)) end",
     "  local function baseline(w)",
     "    st.addr = w.address; st.sx = w.at.x; st.sy = w.at.y; st.sw = w.size.x; st.sh = w.size.y",
-    "    st.dragging = false; st.near = false",
+    "    st.dragging = false; st.near = false; st.lx = -100; st.ly = -100",
     "  end",
     "  local function stop()",
-    "    st.held = false",
+    "    if st.near and st.addr then emit('away:' .. st.addr) end",
+    "    st.held = false; st.dragging = false; st.near = false",
     "    if st.timer then st.timer:set_enabled(false) end",
+    "  end",
+    "  local function arm()",
+    "    st.held = true; st.addr = nil; st.idle = 0; st.last = ''",
+    "    local w = hl.get_active_window()",
+    "    if w and w.at and w.size then baseline(w) end",
+    "    st.timer:set_enabled(true)",
+    "  end",
+    "  local function release()",
+    "    if not st.held then return end",
+    "    if not st.addr then stop(); return end",
+    "    local addr, dragged, sx, sy = st.addr, st.dragging, st.sx, st.sy",
+    "    st.near = false",
+    "    stop()",
+    "    emit('release:' .. addr .. ':' .. (dragged and '1' or '0') .. ':' .. sx .. ':' .. sy)",
     "  end",
     "  local function tick()",
     "    if not st.held then return end",
-    // A release Hyprland never delivered (a lock or VT switch mid-drag) would
-    // leave the timer running: stop after 10 s with neither pointer nor window moving.
     "    local c0 = hl.get_cursor_pos()",
-    "    local w0 = hl.get_active_window()",
-    "    local key = (c0 and (math.floor(c0.x) .. ',' .. math.floor(c0.y)) or '') .. '|' .. ((w0 and w0.at) and (w0.at.x .. ',' .. w0.at.y) or '')",
-    "    if key == st.last then st.idle = st.idle + 1 else st.idle = 0; st.last = key end",
-    "    if st.idle >= IDLE_TICKS then",
-    "      if st.near and st.addr then emit('away:' .. st.addr) end",
-    "      st.near = false; st.dragging = false; st.addr = nil",
-    "      stop()",
-    "      return",
-    "    end",
     "    local w = hl.get_active_window()",
+    "    local key = (c0 and (math.floor(c0.x) .. ',' .. math.floor(c0.y)) or '') .. '|' .. ((w and w.at) and (w.at.x .. ',' .. w.at.y) or '')",
+    "    if key == st.last then st.idle = st.idle + 1 else st.idle = 0; st.last = key end",
+    // Not a drag after all, or a release Hyprland never reported.
+    "    if st.idle >= (st.dragging and IDLE_TICKS or ARM_TICKS) then st.addr = nil; stop(); return end",
     "    if not w or not w.at or not w.size or not w.floating or (w.fullscreen and w.fullscreen ~= 0) then",
     "      if st.near and st.addr then emit('away:' .. st.addr) end",
     "      st.near = false",
     "      return",
     "    end",
     "    if w.address ~= st.addr then",
-    "      if st.dragging then stop(); return end",
+    "      if st.dragging then release(); return end",
     "      baseline(w)",
     "      return",
     "    end",
     "    if math.abs(w.size.x - st.sw) > 2 or math.abs(w.size.y - st.sh) > 2 then",
-    "      if st.near then emit('away:' .. st.addr) end",
-    "      st.near = false; st.dragging = false",
-    "      stop()",
+    "      st.addr = nil; stop()",
     "      return",
     "    end",
     "    if not st.dragging then",
     "      if math.abs(w.at.x - st.sx) < 6 and math.abs(w.at.y - st.sy) < 6 then return end",
     "      st.dragging = true",
     "    end",
-    "    local cur = hl.get_cursor_pos()",
+    "    local cur = c0",
     "    local mon = hl.get_monitor_at_cursor()",
     "    if not cur or not mon then return end",
     "    local scale = tonumber(mon.scale) or 1",
@@ -175,26 +187,19 @@ function buildSensorLua(opts) {
     "      emit('away:' .. st.addr)",
     "    end",
     "  end",
+    "  local function onActive()",
+    "    if st.held and st.dragging then release() else arm() end",
+    "  end",
     "  st.timer = hl.timer(tick, { timeout = 33, type = 'repeat' })",
     "  st.timer:set_enabled(false)",
+    "  st.sub = hl.on('window.active', onActive)",
     "  local flags = { non_consuming = true, transparent = true, ignore_mods = true }",
-    "  local release = { release = true, non_consuming = true, transparent = true, ignore_mods = true }",
-    "  table.insert(st.binds, hl.bind('mouse:272', function()",
-    "    st.held = true; st.addr = nil; st.dragging = false; st.near = false; st.lx = -100; st.ly = -100; st.idle = 0; st.last = ''",
-    "    local w = hl.get_active_window()",
-    "    if w and w.at and w.size then baseline(w) end",
-    "    st.timer:set_enabled(true)",
-    "  end, flags))",
-    "  table.insert(st.binds, hl.bind('mouse:272', function()",
-    "    if not st.addr then stop(); return end",
-    "    local addr, dragged, sx, sy = st.addr, st.dragging, st.sx, st.sy",
-    "    stop()",
-    "    st.dragging = false; st.near = false",
-    "    emit('release:' .. addr .. ':' .. (dragged and '1' or '0') .. ':' .. sx .. ':' .. sy)",
-    "  end, release))",
+    "  local up = { release = true, non_consuming = true, transparent = true, ignore_mods = true }",
+    "  table.insert(st.binds, hl.bind('mouse:272', function() if not st.held then arm() end end, flags))",
+    "  table.insert(st.binds, hl.bind('mouse:272', release, up))",
     "  for _, key in ipairs({ 'Alt_L', 'Alt_R' }) do",
     "    table.insert(st.binds, hl.bind(key, function() st.alt = true end, flags))",
-    "    table.insert(st.binds, hl.bind(key, function() st.alt = false end, release))",
+    "    table.insert(st.binds, hl.bind(key, function() st.alt = false end, up))",
     "  end",
     "  _G.__zml_snap_sensor = st",
     "end"

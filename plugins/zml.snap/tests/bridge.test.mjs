@@ -93,5 +93,19 @@ test("the release event carries where the window was before the drag", () => {
 test("the sensor stops by itself when nothing moves for 10 seconds (a lost button release)", () => {
   const lua = Bridge.buildSensorLua({})
   assert.ok(lua.includes("local IDLE_TICKS = 300"))
-  assert.ok(lua.includes("st.idle >= IDLE_TICKS"))
+  assert.ok(lua.includes("st.idle >= (st.dragging and IDLE_TICKS or ARM_TICKS)"))
+})
+
+test("the sensor follows window.active, because the titlebar and Super+drag swallow the mouse button", () => {
+  const lua = Bridge.buildSensorLua({})
+  assert.ok(lua.includes("hl.on('window.active', onActive)"))
+  assert.ok(lua.includes("if st.held and st.dragging then release() else arm() end"))
+})
+
+test("an armed sensor that sees no drag stops after 2 seconds", () => {
+  assert.ok(Bridge.buildSensorLua({}).includes("local ARM_TICKS = 60"))
+})
+
+test("removing the sensor also drops its window.active subscription", () => {
+  assert.ok(Bridge.buildUnsensorLua("").includes("prev.sub:remove()"))
 })
