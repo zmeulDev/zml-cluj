@@ -83,3 +83,60 @@ test("a row with no app gets its own group", () => {
   const g = M.groups([row("x1", { app: "" }), row("x2", { app: "", ts: 50 })])
   assert.deepEqual(g.map((x) => x.id), ["key:x1", "key:x2"])
 })
+
+const nowDate = new Date(2026, 11, 21, 20, 44, 0)
+const now = nowDate.getTime() / 1000
+const at = (y, mo, d, h, mi) => new Date(y, mo, d, h, mi).getTime() / 1000
+
+test("relativeTime reads like macOS", () => {
+  assert.deepEqual(M.relativeTime(now - 30, now, nowDate), { kind: "now", value: 0 })
+  assert.deepEqual(M.relativeTime(now - 5 * 60, now, nowDate), { kind: "minutes", value: 5 })
+  assert.deepEqual(M.relativeTime(now - 2 * 3600, now, nowDate), { kind: "hours", value: 2 })
+  assert.equal(M.relativeTime(at(2026, 11, 20, 23, 0), now, nowDate).kind, "yesterday")
+  assert.deepEqual(M.relativeTime(at(2026, 11, 18, 10, 0), now, nowDate), { kind: "weekday", value: 5 })
+  const old = at(2026, 11, 11, 10, 0)
+  assert.deepEqual(M.relativeTime(old, now, nowDate), { kind: "date", value: old })
+  assert.equal(M.relativeTime(now + 30, now, nowDate).kind, "now")
+})
+
+test("parseExecArgv accepts a clean argv only", () => {
+  assert.deepEqual(M.parseExecArgv('["omarchy-update"]'), ["omarchy-update"])
+  assert.deepEqual(M.parseExecArgv(["a", "b"]), ["a", "b"])
+  for (const bad of ['["-rf"]', "[]", '"ls"', "[1]", '["a\\u0000b"]', JSON.stringify(Array(33).fill("x")), "", "nope", '[""]'])
+    assert.equal(M.parseExecArgv(bad), null, bad)
+})
+
+test("screenshotImage finds the png", () => {
+  const actions = JSON.stringify([{ label: "Open", argv: ["xdg-open", "/home/u/Pictures/shot.png"] }])
+  assert.equal(M.screenshotImage({ app: "omasnap", execActions: actions }), "/home/u/Pictures/shot.png")
+  assert.equal(M.screenshotImage({ app: "other", execActions: actions }), "")
+  assert.equal(M.screenshotImage({ app: "omasnap", execActions: JSON.stringify([{ argv: ["xdg-open", "rel.png"] }]) }), "")
+})
+
+test("hostOf takes hostnames only", () => {
+  assert.equal(M.hostOf("Web.WhatsApp.com"), "web.whatsapp.com")
+  assert.equal(M.hostOf("Slack"), "")
+  assert.equal(M.hostOf("a b.com"), "")
+})
+
+const windows = [
+  { address: "0xaaa", pid: 42, wmClass: "kitty", focusOrder: 3 },
+  { address: "0xbbb", pid: 7, wmClass: "WhatsApp", focusOrder: 5 },
+  { address: "0xccc", pid: 8, wmClass: "whatsapp", focusOrder: 1 },
+]
+
+test("clickAction follows Omarchy's order", () => {
+  assert.deepEqual(M.clickAction({ app: "WhatsApp", execArgv: '["omarchy-update"]' }, windows), { kind: "exec", argv: ["omarchy-update"] })
+  const shot = JSON.stringify([{ argv: ["xdg-open", "/tmp/s.png"] }])
+  assert.deepEqual(M.clickAction({ app: "omasnap", execActions: shot }, windows), { kind: "open", path: "/tmp/s.png" })
+  assert.deepEqual(M.clickAction({ app: "Herdr", senderPid: 42 }, windows), { kind: "focus", address: "0xaaa" })
+  assert.deepEqual(M.clickAction({ app: "WhatsApp", source: "WhatsApp" }, windows), { kind: "focus", address: "0xccc" })
+  assert.deepEqual(M.clickAction({ app: "Chrome", source: "web.whatsapp.com" }, []), { kind: "url", url: "https://web.whatsapp.com/" })
+  assert.deepEqual(M.clickAction({ app: "X", link: "https://example.com/a" }, []), { kind: "url", url: "https://example.com/a" })
+  assert.deepEqual(M.clickAction({ app: "Herdr" }, []), { kind: "app", app: "Herdr" })
+  assert.deepEqual(M.clickAction({}, windows), { kind: "none" })
+})
+
+test("clickAction never opens a javascript: link", () => {
+  assert.deepEqual(M.clickAction({ link: "javascript:alert(1)" }, []), { kind: "none" })
+})

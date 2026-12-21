@@ -118,3 +118,87 @@ function groups(rows) {
   }
   return out
 }
+
+// How old a notification reads, as macOS words it. QML turns the kind into
+// text in the user's language.
+function startOfDay(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 1000 }
+
+function relativeTime(ts, now, nowDate) {
+  var age = now - ts
+  if (age < 60) return { kind: "now", value: 0 }
+  if (age < 3600) return { kind: "minutes", value: Math.floor(age / 60) }
+  var today = startOfDay(nowDate)
+  if (ts >= today) return { kind: "hours", value: Math.max(1, Math.floor(age / 3600)) }
+  var then = new Date(ts * 1000)
+  var yesterday = startOfDay(new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate() - 1))
+  if (ts >= yesterday) return { kind: "yesterday", value: 0 }
+  var weekAgo = startOfDay(new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate() - 6))
+  if (ts >= weekAgo) return { kind: "weekday", value: then.getDay() }
+  return { kind: "date", value: ts }
+}
+
+// The same rules as Omarchy's Security.parseExecArgv: a JSON array of 1 to 32
+// strings, none longer than 4096 or holding a NUL, the program not starting
+// with a dash. Never re-parsed as a shell string.
+function parseExecArgv(value) {
+  var parsed = value
+  if (!Array.isArray(value)) {
+    var t = String(value || "")
+    if (!t || t.length > 65536) return null
+    try { parsed = JSON.parse(t) } catch (e) { return null }
+  }
+  if (!Array.isArray(parsed) || parsed.length === 0 || parsed.length > 32) return null
+  for (var i = 0; i < parsed.length; i++)
+    if (typeof parsed[i] !== "string" || parsed[i].length > 4096 || parsed[i].indexOf("\u0000") >= 0) return null
+  if (!parsed[0] || parsed[0].charAt(0) === "-") return null
+  return parsed.slice()
+}
+
+// A screenshot notification from omasnap carries an "xdg-open <png>" action.
+function screenshotImage(row) {
+  if (!row || row.app !== "omasnap" || typeof row.execActions !== "string" || row.execActions.length > 8192) return ""
+  var list
+  try { list = JSON.parse(row.execActions) } catch (e) { return "" }
+  if (!Array.isArray(list)) return ""
+  for (var i = 0; i < list.length; i++) {
+    var argv = list[i] && list[i].argv
+    if (Array.isArray(argv) && argv.length === 2 && argv[0] === "xdg-open" && typeof argv[1] === "string"
+        && argv[1].length <= 1024 && /^\/[^\x00-\x1f\x7f]*\.png$/i.test(argv[1])) return argv[1]
+  }
+  return ""
+}
+
+function hostOf(source) {
+  var s = text(source).toLowerCase()
+  return s.length <= 253 && /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(s) ? s : ""
+}
+
+// What a click does, in the order Omarchy uses when its own toast is clicked.
+// windows: [{ address, pid, wmClass, focusOrder }], lower focusOrder = more recent.
+function clickAction(row, windows) {
+  row = row || {}
+  windows = windows || []
+  var argv = parseExecArgv(row.execArgv)
+  if (argv) return { kind: "exec", argv: argv }
+  var image = screenshotImage(row)
+  if (image) return { kind: "open", path: image }
+  var pid = Number(row.senderPid || 0)
+  var i
+  if (pid) for (i = 0; i < windows.length; i++) if (windows[i].pid === pid) return { kind: "focus", address: windows[i].address }
+  var names = [text(row.source).toLowerCase(), text(row.app).toLowerCase()]
+  var best = null
+  for (var n = 0; n < names.length && !best; n++) {
+    if (!names[n]) continue
+    for (i = 0; i < windows.length; i++) {
+      var cls = String(windows[i].wmClass || "").toLowerCase()
+      if (cls.indexOf(names[n]) >= 0 && (!best || windows[i].focusOrder < best.focusOrder)) best = windows[i]
+    }
+  }
+  if (best) return { kind: "focus", address: best.address }
+  var host = hostOf(row.source)
+  if (host) return { kind: "url", url: "https://" + host + "/" }
+  var link = text(row.link)
+  if (/^https?:\/\/[^\s]+$/i.test(link) && link.length <= 4096) return { kind: "url", url: link }
+  if (text(row.app)) return { kind: "app", app: text(row.app) }
+  return { kind: "none" }
+}
