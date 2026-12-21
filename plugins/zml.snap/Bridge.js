@@ -98,7 +98,7 @@ function unsensorLua(id) {
 //   zml_snap:press:<addr>
 //   zml_snap:edge:<addr>:<monitor>:<x>:<y>:<alt 0|1>  (local logical pixels)
 //   zml_snap:away:<addr>
-//   zml_snap:release:<addr>:<dragged 0|1>
+//   zml_snap:release:<addr>:<dragged 0|1>:<x>:<y>  (where the window was before)
 // The timer runs only while the button is held. Which zone that is, and when
 // to show it, is decided in the shell (Zones.classifyPointer).
 function buildSensorLua(opts) {
@@ -108,7 +108,8 @@ function buildSensorLua(opts) {
     unsensorLua(""),
     "do",
     "  local EDGE = " + edge,
-    "  local st = { id = '" + cleanId(o.id) + "', held = false, dragging = false, addr = nil, sx = 0, sy = 0, sw = 0, sh = 0, near = false, lx = -100, ly = -100, alt = false, sentAlt = false, binds = {} }",
+    "  local IDLE_TICKS = 300",
+    "  local st = { id = '" + cleanId(o.id) + "', held = false, dragging = false, addr = nil, sx = 0, sy = 0, sw = 0, sh = 0, near = false, lx = -100, ly = -100, idle = 0, last = '', alt = false, sentAlt = false, binds = {} }",
     "  local function emit(msg) hl.dispatch(hl.dsp.event('zml_snap:' .. msg)) end",
     "  local function baseline(w)",
     "    st.addr = w.address; st.sx = w.at.x; st.sy = w.at.y; st.sw = w.size.x; st.sh = w.size.y",
@@ -120,6 +121,18 @@ function buildSensorLua(opts) {
     "  end",
     "  local function tick()",
     "    if not st.held then return end",
+    // A release Hyprland never delivered (a lock or VT switch mid-drag) would
+    // leave the timer running: stop after 10 s with neither pointer nor window moving.
+    "    local c0 = hl.get_cursor_pos()",
+    "    local w0 = hl.get_active_window()",
+    "    local key = (c0 and (math.floor(c0.x) .. ',' .. math.floor(c0.y)) or '') .. '|' .. ((w0 and w0.at) and (w0.at.x .. ',' .. w0.at.y) or '')",
+    "    if key == st.last then st.idle = st.idle + 1 else st.idle = 0; st.last = key end",
+    "    if st.idle >= IDLE_TICKS then",
+    "      if st.near and st.addr then emit('away:' .. st.addr) end",
+    "      st.near = false; st.dragging = false; st.addr = nil",
+    "      stop()",
+    "      return",
+    "    end",
     "    local w = hl.get_active_window()",
     "    if not w or not w.at or not w.size or not w.floating or (w.fullscreen and w.fullscreen ~= 0) then",
     "      if st.near and st.addr then emit('away:' .. st.addr) end",
@@ -167,17 +180,17 @@ function buildSensorLua(opts) {
     "  local flags = { non_consuming = true, transparent = true, ignore_mods = true }",
     "  local release = { release = true, non_consuming = true, transparent = true, ignore_mods = true }",
     "  table.insert(st.binds, hl.bind('mouse:272', function()",
-    "    st.held = true; st.addr = nil; st.dragging = false; st.near = false; st.lx = -100; st.ly = -100",
+    "    st.held = true; st.addr = nil; st.dragging = false; st.near = false; st.lx = -100; st.ly = -100; st.idle = 0; st.last = ''",
     "    local w = hl.get_active_window()",
     "    if w and w.at and w.size then baseline(w) end",
     "    st.timer:set_enabled(true)",
     "  end, flags))",
     "  table.insert(st.binds, hl.bind('mouse:272', function()",
     "    if not st.addr then stop(); return end",
-    "    local addr, dragged = st.addr, st.dragging",
+    "    local addr, dragged, sx, sy = st.addr, st.dragging, st.sx, st.sy",
     "    stop()",
     "    st.dragging = false; st.near = false",
-    "    emit('release:' .. addr .. ':' .. (dragged and '1' or '0'))",
+    "    emit('release:' .. addr .. ':' .. (dragged and '1' or '0') .. ':' .. sx .. ':' .. sy)",
     "  end, release))",
     "  for _, key in ipairs({ 'Alt_L', 'Alt_R' }) do",
     "    table.insert(st.binds, hl.bind(key, function() st.alt = true end, flags))",

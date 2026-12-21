@@ -10,7 +10,7 @@ const placed2 = { x: 1725, y: 38, width: 1705, height: 1332 }
 
 test("remember keeps the first saved state and the latest placed rect", () => {
   let mem = Memory.remember(Memory.empty(), "0xa", saved1, placed1)
-  mem = Memory.remember(mem, "0xa", saved2, placed2)
+  mem = Memory.remember(mem, "0xa", saved2, placed2, { size: [1705, 1332] })
   const entry = Memory.lookup(mem, "0xa", { size: [1705, 1332] })
   assert.deepEqual(entry.saved, saved1)
   assert.deepEqual(entry.placed, placed2)
@@ -39,4 +39,11 @@ test("forget removes the entry", () => {
 
 test("lookup of a window never tiled is null", () => {
   assert.equal(Memory.lookup(Memory.empty(), "0xb", { size: [800, 600] }), null)
+})
+
+test("tiling again after a hand resize saves the new size, not the old one", () => {
+  let mem = Memory.remember(Memory.empty(), "0xa", saved1, placed1, { size: [800, 600] })
+  const resized = { tiled: false, at: [10, 68], size: [1200, 900] }
+  mem = Memory.remember(mem, "0xa", resized, placed2, { size: [1200, 900] })
+  assert.deepEqual(Memory.lookup(mem, "0xa", { size: [1705, 1332] }).saved, resized)
 })

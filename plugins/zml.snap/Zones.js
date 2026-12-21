@@ -114,12 +114,13 @@ function arrangeZones(kind) {
   return []
 }
 
-function isMinimized(client) {
-  var tags = Array.isArray(client.tags) ? client.tags : []
-  for (var i = 0; i < tags.length; i++) {
-    if (String(tags[i]).indexOf("omarchy-minimized") === 0) return true
-  }
-  return false
+// A window that can be placed: mapped, shown and on a normal workspace. A
+// minimized window sits on Omarchy's special:minimized workspace; the tag
+// Omarchy gives it stays after the dock brings it back, so it can't be used.
+function isUsable(client) {
+  if (!client || client.hidden || client.mapped === false) return false
+  var ws = client.workspace ? String(client.workspace.name || "") : ""
+  return ws.indexOf("special:") !== 0
 }
 
 // The active window, then the windows used before it on the same workspace
@@ -130,10 +131,10 @@ function arrangeTargets(clients, activeAddress, count) {
   for (var i = 0; i < list.length; i++) {
     if (list[i] && list[i].address === activeAddress) active = list[i]
   }
-  if (!active) return []
+  if (!isUsable(active)) return []
   var wsId = active.workspace ? active.workspace.id : null
   var others = list.filter(function(c) {
-    return c && c !== active && !c.hidden && c.mapped !== false && !isMinimized(c)
+    return c && c !== active && isUsable(c)
       && c.workspace && c.workspace.id === wsId && c.monitor === active.monitor
   })
   others.sort(function(a, b) { return num(a.focusHistoryID) - num(b.focusHistoryID) })

@@ -62,15 +62,34 @@ test("arrangeZones lists the zones of each arrangement", () => {
 })
 
 const client = (address, ws, focusHistoryID, extra) =>
-  Object.assign({ address, workspace: { id: ws }, monitor: 0, focusHistoryID, mapped: true, hidden: false, tags: [] }, extra || {})
+  Object.assign({ address, workspace: { id: ws, name: String(ws) }, monitor: 0, focusHistoryID, mapped: true, hidden: false, tags: [] }, extra || {})
 const clients = [
   client("0xb", 1, 2), client("0xa", 1, 0), client("0xc", 1, 1), client("0xd", 2, 3),
-  client("0xe", 1, 4, { tags: ["omarchy-minimized-from-1"] }), client("0xf", 1, 5, { hidden: true })
+  client("0xf", 1, 5, { hidden: true })
 ]
 
 test("arrangeTargets takes the active window then recent ones on its workspace", () => {
   assert.deepEqual(Zones.arrangeTargets(clients, "0xa", 4), ["0xa", "0xc", "0xb"])
   assert.deepEqual(Zones.arrangeTargets(clients, "0xa", 2), ["0xa", "0xc"])
+})
+
+test("arrangeTargets includes a window brought back from the dock (Omarchy leaves its minimized tag)", () => {
+  const back = clients.concat([client("0xe", 1, 4, { tags: ["omarchy-minimized-from-1"] })])
+  assert.deepEqual(Zones.arrangeTargets(back, "0xa", 4), ["0xa", "0xc", "0xb", "0xe"])
+})
+
+test("arrangeTargets does nothing for an active window that was minimized", () => {
+  const gone = [client("0xa", -99, 0, { workspace: { id: -99, name: "special:minimized" } }), client("0xb", -99, 1)]
+  assert.deepEqual(Zones.arrangeTargets(gone, "0xa", 2), [])
+})
+
+test("isUsable: mapped, shown and on a normal workspace", () => {
+  assert.equal(Zones.isUsable(client("0xa", 1, 0)), true)
+  assert.equal(Zones.isUsable(client("0xa", 1, 0, { tags: ["omarchy-minimized-from-1"] })), true)
+  assert.equal(Zones.isUsable(client("0xa", -99, 0, { workspace: { id: -99, name: "special:minimized" } })), false)
+  assert.equal(Zones.isUsable(client("0xa", 1, 0, { hidden: true })), false)
+  assert.equal(Zones.isUsable(client("0xa", 1, 0, { mapped: false })), false)
+  assert.equal(Zones.isUsable(null), false)
 })
 
 test("arrangeTargets is empty when the active window is gone", () => {

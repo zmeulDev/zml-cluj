@@ -49,13 +49,16 @@ Item {
 
   Process {
     id: snapshot
+    // Each part is checked to be JSON on its own (j), so one odd answer, like
+    // hyprbars' option on a system without titlebars, can't spoil the rest.
     command: ["sh", "-c",
-      "cfg=\"${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/shell.json\"; "
+      "j() { out=$(\"$@\" 2>/dev/null | jq -c . 2>/dev/null); [ -n \"$out\" ] && printf '%s' \"$out\" || printf 'null'; }; "
+      + "cfg=\"${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/shell.json\"; "
       + "printf '{\"monitors\":%s,\"clients\":%s,\"active\":%s,\"gapsIn\":%s,\"gapsOut\":%s,\"titlebar\":%s,\"dock\":%s}' "
-      + "\"$(hyprctl -j monitors || echo '[]')\" \"$(hyprctl -j clients || echo '[]')\" \"$(hyprctl -j activewindow || echo '{}')\" "
-      + "\"$(hyprctl -j getoption general:gaps_in || echo '{}')\" \"$(hyprctl -j getoption general:gaps_out || echo '{}')\" "
-      + "\"$(hyprctl -j getoption plugin:hyprbars:bar_height 2>/dev/null || echo '{}')\" "
-      + "\"$(jq -c '.dock // {}' \"$cfg\" 2>/dev/null || echo '{}')\""]
+      + "\"$(j hyprctl -j monitors)\" \"$(j hyprctl -j clients)\" \"$(j hyprctl -j activewindow)\" "
+      + "\"$(j hyprctl -j getoption general:gaps_in)\" \"$(j hyprctl -j getoption general:gaps_out)\" "
+      + "\"$(j hyprctl -j getoption plugin:hyprbars:bar_height)\" "
+      + "\"$(j jq -c '.dock // {}' \"$cfg\")\""]
     stdout: StdioCollector {
       onStreamFinished: {
         try {
@@ -120,19 +123,21 @@ Item {
   }
 
   // Remembers the window and returns the Lua that places it ("" when it
-  // can't be). Needs a fresh snapshot.
-  function place(address, zoneId) {
+  // can't be: gone, minimized, hidden). `savedAt` is where it was before a
+  // drag, which is where Return to Previous Size puts it back. Needs a fresh
+  // snapshot.
+  function place(address, zoneId, savedAt) {
     var client = clientFor(address)
-    if (!client) return ""
+    if (!Zones.isUsable(client)) return ""
     var rect = rectFor(client, zoneId)
     if (!rect) return ""
-    var saved = { tiled: !client.floating, at: client.at, size: client.size }
-    root.memory = Memory.remember(root.memory, client.address, saved, rect)
+    var saved = { tiled: !client.floating, at: savedAt || client.at, size: client.size }
+    root.memory = Memory.remember(root.memory, client.address, saved, rect, client)
     return Bridge.buildPlaceLua(client.address, rect)
   }
 
-  function tileWindow(address, zoneId) {
-    refresh(function() { root.run(root.place(address || root.activeAddress, zoneId)) })
+  function tileWindow(address, zoneId, savedAt) {
+    refresh(function() { root.run(root.place(address || root.activeAddress, zoneId, savedAt)) })
   }
 
   // The active window goes in the first zone, the ones used before it in the
@@ -154,7 +159,7 @@ Item {
   // Needs a fresh snapshot.
   function restoreNow(address, at) {
     var client = clientFor(address)
-    if (!client) return
+    if (!Zones.isUsable(client)) return
     var entry = Memory.lookup(root.memory, client.address, client)
     root.memory = Memory.forget(root.memory, client.address)
     if (entry) run(Bridge.buildRestoreLua(client.address, entry.saved, at))
@@ -283,11 +288,11 @@ Item {
     }
   }
 
-  function onRelease(address, dragged) {
+  function onRelease(address, dragged, before) {
     var preview = root.dragPreview
     clearDrag()
     if (preview && preview.address === address) {
-      tileWindow(address, preview.zoneId)
+      tileWindow(address, preview.zoneId, before)
     } else if (dragged) {
       // A tiled window dragged out of its zone gets its old size back, where
       // it was dropped.
@@ -307,7 +312,8 @@ Item {
     } else if (parts[0] === "away") {
       clearDrag()
     } else if (parts[0] === "release") {
-      onRelease(address, parts[2] === "1")
+      var x = Number(parts[3]), y = Number(parts[4])
+      onRelease(address, parts[2] === "1", parts.length >= 5 && isFinite(x) && isFinite(y) ? [x, y] : null)
     }
   }
 

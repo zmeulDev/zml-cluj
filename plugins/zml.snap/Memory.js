@@ -14,10 +14,12 @@ function copy(mem) {
   return next
 }
 
-// A window tiled again keeps the state from before its first tile.
-function remember(mem, address, saved, placed) {
+// A window tiled again keeps the state from before its first tile, unless it
+// was resized by hand since (`client` is the window as it is now): then it no
+// longer counts as tiled, and its new size is the one to go back to.
+function remember(mem, address, saved, placed, client) {
   var next = copy(mem || {})
-  var old = next[address]
+  var old = lookup(mem, address, client)
   next[address] = { saved: old ? old.saved : saved, placed: placed }
   return next
 }

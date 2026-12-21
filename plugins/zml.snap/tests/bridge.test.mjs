@@ -85,3 +85,13 @@ test("a sensor is removed only by the instance that installed it", () => {
 test("sensor ids cannot carry Lua", () => {
   assert.ok(Bridge.buildSensorLua({ id: "x'; os.exit() --" }).includes("id = 'xosexit--'"))
 })
+
+test("the release event carries where the window was before the drag", () => {
+  assert.ok(Bridge.buildSensorLua({}).includes("emit('release:' .. addr .. ':' .. (dragged and '1' or '0') .. ':' .. sx .. ':' .. sy)"))
+})
+
+test("the sensor stops by itself when nothing moves for 10 seconds (a lost button release)", () => {
+  const lua = Bridge.buildSensorLua({})
+  assert.ok(lua.includes("local IDLE_TICKS = 300"))
+  assert.ok(lua.includes("st.idle >= IDLE_TICKS"))
+})
