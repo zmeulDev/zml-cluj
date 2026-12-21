@@ -122,3 +122,11 @@ test("clampRect keeps a restored window on screen", () => {
   assert.deepEqual(Zones.clampRect({ x: -500, y: 0, width: 1100, height: 760 }, a), { x: 10, y: 38, width: 1100, height: 760 })
   assert.deepEqual(Zones.clampRect({ x: 100, y: 100, width: 5000, height: 760 }, a), { x: 10, y: 100, width: 5000, height: 760 })
 })
+
+test("hasTitlebar: a Chromium browser set to use the system title bar gets Omarchy's", () => {
+  const chrome = { class: "google-chrome", tags: ["omarchy-titlebar*"] }
+  assert.equal(Zones.hasTitlebar(chrome, ["google-chrome"]), true)
+  assert.equal(Zones.hasTitlebar(chrome, ["brave-browser"]), false)
+  assert.equal(Zones.hasTitlebar(chrome), false)
+  assert.equal(Zones.hasTitlebar({ class: "google-chrome", tags: [] }, ["google-chrome"]), false)
+})

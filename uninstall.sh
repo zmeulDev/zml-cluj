@@ -150,6 +150,7 @@ hyprctl eval 'do
     if prev.timer then pcall(function() prev.timer:set_enabled(false) end) end
     for _, b in ipairs(prev.binds or {}) do pcall(function() b:unbind() end) end
     if prev.sub then pcall(function() prev.sub:remove() end) end
+    if prev.keys then pcall(function() prev.keys:remove() end) end
     _G.__zml_snap_sensor = nil
   end
 end' >/dev/null 2>&1 || true

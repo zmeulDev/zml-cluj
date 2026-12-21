@@ -26,6 +26,7 @@ Item {
   property int gapsOut: 10
   property int titlebarHeight: 30
   property var dockConfig: ({ position: "bottom", visibility: "always" })
+  property var systemBar: []
 
   property var memory: Memory.empty()
   property var _pending: []
@@ -59,11 +60,17 @@ Item {
     command: ["sh", "-c",
       "j() { out=$(\"$@\" 2>/dev/null | jq -c . 2>/dev/null); [ -n \"$out\" ] && printf '%s' \"$out\" || printf 'null'; }; "
       + "cfg=\"${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/shell.json\"; "
-      + "printf '{\"monitors\":%s,\"clients\":%s,\"active\":%s,\"gapsIn\":%s,\"gapsOut\":%s,\"titlebar\":%s,\"dock\":%s}' "
+      // Chromium browsers set to use the system title bar (sb), by class.
+      + "sb() { c=\"${XDG_CONFIG_HOME:-$HOME/.config}\"; out=''; for p in chrome:google-chrome google-chrome:google-chrome "
+      + "chromium:chromium brave-browser:BraveSoftware/Brave-Browser brave-origin:BraveSoftware/Brave-Origin "
+      + "microsoft-edge:microsoft-edge vivaldi-stable:vivaldi helium:net.imput.helium; do "
+      + "grep -qs '\"custom_chrome_frame\":false' \"$c/${p#*:}/Default/Preferences\" && out=\"$out,\\\"${p%%:*}\\\"\"; "
+      + "done; printf '[%s]' \"${out#,}\"; }; "
+      + "printf '{\"monitors\":%s,\"clients\":%s,\"active\":%s,\"gapsIn\":%s,\"gapsOut\":%s,\"titlebar\":%s,\"dock\":%s,\"systemBar\":%s}' "
       + "\"$(j hyprctl -j monitors)\" \"$(j hyprctl -j clients)\" \"$(j hyprctl -j activewindow)\" "
       + "\"$(j hyprctl -j getoption general:gaps_in)\" \"$(j hyprctl -j getoption general:gaps_out)\" "
       + "\"$(j hyprctl -j getoption plugin:hyprbars:bar_height)\" "
-      + "\"$(j jq -c '.dock // {}' \"$cfg\")\""]
+      + "\"$(j jq -c '.dock // {}' \"$cfg\")\" \"$(j sb)\""]
     stdout: StdioCollector {
       onStreamFinished: {
         try {
@@ -75,6 +82,7 @@ Item {
           root.gapsOut = root.firstNumber(data.gapsOut, root.gapsOut)
           root.titlebarHeight = root.firstNumber(data.titlebar, 0)
           if (data.dock && typeof data.dock === "object") root.dockConfig = data.dock
+          if (Array.isArray(data.systemBar)) root.systemBar = data.systemBar
         } catch (e) {
           console.warn("zml.snap: could not read Hyprland's state:", e)
         }
@@ -124,7 +132,7 @@ Item {
   }
 
   function titlebarFor(client) {
-    return Zones.hasTitlebar(client) ? root.titlebarHeight : 0
+    return Zones.hasTitlebar(client, root.systemBar) ? root.titlebarHeight : 0
   }
 
   // Where `zoneId` puts this client, as the window's own rect (titlebar

@@ -129,4 +129,16 @@ test("uninstall.sh removes the sensor from Hyprland after the shell restarts", a
   const removal = script.indexOf("_G.__zml_snap_sensor = nil")
   assert.ok(restart > 0 && removal > restart, "sensor removal must come after the shell restart")
   assert.ok(script.includes("prev.sub:remove()"))
+  assert.ok(script.includes("prev.keys:remove()"))
+})
+
+test("Alt is read from the keyboard event, only its two key codes, and nothing else is kept", () => {
+  const lua = Bridge.buildSensorLua({})
+  assert.ok(lua.includes("st.keys = hl.on('input.keyboard.key', function(code, _, state)"))
+  assert.ok(lua.includes("if code == 64 or code == 108 then st.alt = state == 1 end"))
+  assert.ok(!lua.includes("'Alt_L'"))
+})
+
+test("removing the sensor also drops its keyboard subscription", () => {
+  assert.ok(Bridge.buildUnsensorLua("").includes("prev.keys:remove()"))
 })

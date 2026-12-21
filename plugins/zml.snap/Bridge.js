@@ -90,6 +90,7 @@ function unsensorLua(id) {
     "    if prev.timer then pcall(function() prev.timer:set_enabled(false) end) end",
     "    for _, b in ipairs(prev.binds or {}) do pcall(function() b:unbind() end) end",
     "    if prev.sub then pcall(function() prev.sub:remove() end) end",
+    "    if prev.keys then pcall(function() prev.keys:remove() end) end",
     "    _G.__zml_snap_sensor = nil",
     "  end",
     "end"
@@ -201,10 +202,12 @@ function buildSensorLua(opts) {
     "  local up = { release = true, non_consuming = true, transparent = true, ignore_mods = true }",
     "  table.insert(st.binds, hl.bind('mouse:272', function() if not st.held then arm() end end, flags))",
     "  table.insert(st.binds, hl.bind('mouse:272', release, up))",
-    "  for _, key in ipairs({ 'Alt_L', 'Alt_R' }) do",
-    "    table.insert(st.binds, hl.bind(key, function() st.alt = true end, flags))",
-    "    table.insert(st.binds, hl.bind(key, function() st.alt = false end, up))",
-    "  end",
+    // Alt: binds on the Alt keys don't fire, so the keyboard event is read
+    // instead, for the two Alt key codes only (64 left, 108 right); nothing
+    // about any other key is looked at or kept.
+    "  st.keys = hl.on('input.keyboard.key', function(code, _, state)",
+    "    if code == 64 or code == 108 then st.alt = state == 1 end",
+    "  end)",
     "  _G.__zml_snap_sensor = st",
     "end"
   ].join("\n")

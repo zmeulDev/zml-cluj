@@ -149,11 +149,13 @@ var SELF_FRAMED_RE = /^((google-)?[cC]hrom(e|ium)|[bB]rave-(browser|origin)|[mM]
 
 // Whether Omarchy's titlebar sits above this window.
 // Windows Omarchy never gives a titlebar (its hyprbars:no_bar rules in
-// workspace-modes.lua). A Chromium browser set to use the system title bar
-// does get one, but nothing in Hyprland's window list says so.
+// workspace-modes.lua). A Chromium browser gets one only when it is set to
+// use the system title bar (Omarchy's no_bar = "csd"); Hyprland doesn't say
+// which, so `systemBar` lists the browsers whose settings say so (by class,
+// lower case), as Service.qml reads them.
 var NO_BAR_CLASS_RE = /^WebcamOverlay-(small|medium|large)$/
 
-function hasTitlebar(client) {
+function hasTitlebar(client, systemBar) {
   if (client && NO_BAR_CLASS_RE.test(String(client.class || ""))) return false
   if (client && String(client.class) === "Hermes" && String(client.title) === "Hermes HUD") return false
   var tags = client && Array.isArray(client.tags) ? client.tags : []
@@ -163,7 +165,10 @@ function hasTitlebar(client) {
     if (tag === "pip" || tag === "pip*") return false
     if (tag.indexOf("omarchy-titlebar") === 0) tagged = true
   }
-  return tagged && !SELF_FRAMED_RE.test(String(client.class || ""))
+  if (!tagged) return false
+  var cls = String(client.class || "")
+  if (!SELF_FRAMED_RE.test(cls)) return true
+  return Array.isArray(systemBar) && systemBar.indexOf(cls.toLowerCase()) >= 0
 }
 
 // A rect moved, not resized, so it stays inside the area (to the left or top
