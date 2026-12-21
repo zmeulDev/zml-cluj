@@ -155,3 +155,56 @@ test("clickAction follows Omarchy's order", () => {
 test("clickAction never opens a javascript: link", () => {
   assert.deepEqual(M.clickAction({ link: "javascript:alert(1)" }, []), { kind: "none" })
 })
+
+const apps = [
+  { id: "WhatsApp", name: "WhatsApp", wmClass: "chrome-web.whatsapp.com__-Default", exec: "omarchy-launch-webapp https://web.whatsapp.com/" },
+  { id: "org.gnome.Nautilus", name: "Files", wmClass: "", exec: "nautilus --new-window" },
+]
+
+test("a click launches the app when it has no window open", () => {
+  assert.deepEqual(M.clickAction({ app: "WhatsApp", source: "WhatsApp" }, [], apps), { kind: "launch", id: "WhatsApp" })
+  assert.deepEqual(M.clickAction({ app: "files" }, [], apps), { kind: "launch", id: "org.gnome.Nautilus" })
+})
+
+test("a web notification opens its web app before the browser", () => {
+  assert.deepEqual(M.clickAction({ app: "Google Chrome", source: "web.whatsapp.com" }, [], apps), { kind: "launch", id: "WhatsApp" })
+  assert.deepEqual(M.clickAction({ app: "Google Chrome", source: "web.whatsapp.com" },
+    [{ address: "0x1", pid: 1, wmClass: "chrome-web.whatsapp.com__-Default", focusOrder: 2 }], apps), { kind: "focus", address: "0x1" })
+})
+
+test("with no app entry the click still tries to focus by name", () => {
+  assert.deepEqual(M.clickAction({ app: "Herdr" }, [], apps), { kind: "app", app: "Herdr" })
+})
+
+test("an exact window class beats a longer one that contains it", () => {
+  const w = [
+    { address: "0xa", pid: 1, wmClass: "vscode-insiders", focusOrder: 1 },
+    { address: "0xb", pid: 2, wmClass: "code", focusOrder: 5 },
+  ]
+  assert.deepEqual(M.clickAction({ app: "code" }, w, []), { kind: "focus", address: "0xb" })
+})
+
+test("hidden rows don't count toward the 100 kept", () => {
+  const shown = Array.from({ length: 100 }, (_, i) => row("v" + i, { ts: i + 1 }))
+  const hidden = Array.from({ length: 50 }, (_, i) => row("h" + i, { ts: 500 + i, closed_reason: "activated" }))
+  const s = M.merge({ kept: [], cleared: {} }, [], hidden.concat(shown), 1000)
+  assert.equal(s.kept.length, 100)
+  assert.ok(s.kept.every((r) => r.key.startsWith("v")))
+})
+
+test("calendarWeeks lays out the month like macOS's calendar widget", () => {
+  const weeks = M.calendarWeeks(2026, 11, 1, 21)
+  assert.equal(weeks.length, 5)
+  assert.deepEqual(weeks[0].map((d) => d.day), [30, 1, 2, 3, 4, 5, 6])
+  assert.equal(weeks[0][0].inMonth, false)
+  assert.deepEqual(weeks[4].map((d) => d.day), [28, 29, 30, 31, 1, 2, 3])
+  assert.equal(weeks[3][0].today, true)
+  assert.equal(weeks.flat().filter((d) => d.today).length, 1)
+})
+
+test("calendarWeeks starts the week on Sunday when asked and grows to six rows", () => {
+  const weeks = M.calendarWeeks(2026, 7, 0, 0) // August 2026 starts on a Saturday
+  assert.equal(weeks.length, 6)
+  assert.deepEqual(weeks[0].map((d) => d.day), [26, 27, 28, 29, 30, 31, 1])
+  assert.equal(weeks.flat().some((d) => d.today), false)
+})

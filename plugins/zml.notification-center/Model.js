@@ -71,7 +71,9 @@ function merge(state, live, history, now) {
       seen[r.key] = true
       if (r.key in cleared && cleared[r.key] >= r.ts) {
         if (s < 2) keptCleared[r.key] = cleared[r.key]
-      } else {
+      } else if (shows(r)) {
+        // Rows that never show (Omarchy's confirmations, clicked banners)
+        // aren't kept, so they don't take room from real notifications.
         rows.push(r)
       }
     }
@@ -101,12 +103,14 @@ function text(v) { return typeof v === "string" ? v.trim() : "" }
 
 // Omarchy's own short confirmations (glyph toasts) and banners the user
 // already clicked or closed don't belong in Notification Center.
+function shows(r) {
+  if (text(r.groupKey).indexOf("toast:") === 0) return false
+  if (!text(r.summary) && !text(r.body)) return false
+  return r.closed_reason !== "activated" && r.closed_reason !== "dismissed"
+}
+
 function visible(rows) {
-  return rows.filter(function (r) {
-    if (text(r.groupKey).indexOf("toast:") === 0) return false
-    if (!text(r.summary) && !text(r.body)) return false
-    return r.closed_reason !== "activated" && r.closed_reason !== "dismissed"
-  })
+  return rows.filter(shows)
 }
 
 // One group per app, case-insensitive; a row with no app stands alone.
@@ -181,11 +185,15 @@ function hostOf(source) {
   return s.length <= 253 && /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(s) ? s : ""
 }
 
-// What a click does, in the order Omarchy uses when its own toast is clicked.
-// windows: [{ address, pid, wmClass, focusOrder }], lower focusOrder = more recent.
-function clickAction(row, windows) {
+// What a click does, in the order Omarchy uses when its own toast is clicked,
+// except that an app with no window is launched (as macOS does) rather than
+// only looked for. windows: [{ address, pid, wmClass, focusOrder }], lower
+// focusOrder = more recent. apps: the desktop entries, [{ id, name, wmClass,
+// exec }].
+function clickAction(row, windows, apps) {
   row = row || {}
   windows = windows || []
+  apps = apps || []
   var argv = parseExecArgv(row.execArgv)
   if (argv) return { kind: "exec", argv: argv }
   var image = screenshotImage(row)
@@ -194,19 +202,68 @@ function clickAction(row, windows) {
   var i
   if (pid) for (i = 0; i < windows.length; i++) if (windows[i].pid === pid) return { kind: "focus", address: windows[i].address }
   var names = [text(row.source).toLowerCase(), text(row.app).toLowerCase()]
-  var best = null
-  for (var n = 0; n < names.length && !best; n++) {
-    if (!names[n]) continue
-    for (i = 0; i < windows.length; i++) {
-      var cls = String(windows[i].wmClass || "").toLowerCase()
-      if (cls.indexOf(names[n]) >= 0 && (!best || windows[i].focusOrder < best.focusOrder)) best = windows[i]
-    }
-  }
-  if (best) return { kind: "focus", address: best.address }
+  var win = windowFor(names, windows)
+  if (win) return { kind: "focus", address: win.address }
   var host = hostOf(row.source)
-  if (host) return { kind: "url", url: "https://" + host + "/" }
+  if (host) {
+    for (i = 0; i < apps.length; i++) {
+      var a = apps[i]
+      if (String(a.wmClass || "").toLowerCase().indexOf(host) >= 0 || String(a.exec || "").toLowerCase().indexOf(host) >= 0)
+        return { kind: "launch", id: String(a.id) }
+    }
+    return { kind: "url", url: "https://" + host + "/" }
+  }
   var link = text(row.link)
   if (/^https?:\/\/[^\s]+$/i.test(link) && link.length <= 4096) return { kind: "url", url: link }
+  for (var n = 0; n < names.length; n++) {
+    if (!names[n]) continue
+    for (i = 0; i < apps.length; i++) {
+      var app = apps[i]
+      if (String(app.name || "").toLowerCase() === names[n] || String(app.id || "").toLowerCase() === names[n]
+          || String(app.wmClass || "").toLowerCase() === names[n])
+        return { kind: "launch", id: String(app.id) }
+    }
+  }
   if (text(row.app)) return { kind: "app", app: text(row.app) }
   return { kind: "none" }
+}
+
+// The most recent window whose class is the name, else one whose class
+// contains it ("code" is VS Code, not "vscode-insiders" first).
+function windowFor(names, windows) {
+  for (var exact = 1; exact >= 0; exact--) {
+    for (var n = 0; n < names.length; n++) {
+      if (!names[n]) continue
+      var best = null
+      for (var i = 0; i < windows.length; i++) {
+        var cls = String(windows[i].wmClass || "").toLowerCase()
+        var hit = exact ? cls === names[n] : cls.indexOf(names[n]) >= 0
+        if (hit && (!best || windows[i].focusOrder < best.focusOrder)) best = windows[i]
+      }
+      if (best) return best
+    }
+  }
+  return null
+}
+
+// The month as macOS's calendar widget shows it: whole weeks from weekStart
+// (0 = Sunday), as many rows as the month needs. todayDay marks a day of this
+// month as today (0 for none).
+function calendarWeeks(year, month, weekStart, todayDay) {
+  var start = ((Number(weekStart) % 7) + 7) % 7
+  var first = new Date(year, month, 1)
+  var lead = (first.getDay() - start + 7) % 7
+  var count = new Date(year, month + 1, 0).getDate()
+  var rows = Math.ceil((lead + count) / 7)
+  var weeks = []
+  for (var w = 0; w < rows; w++) {
+    var days = []
+    for (var d = 0; d < 7; d++) {
+      var date = new Date(year, month, 1 - lead + w * 7 + d)
+      var inMonth = date.getMonth() === month
+      days.push({ day: date.getDate(), inMonth: inMonth, today: inMonth && date.getDate() === todayDay })
+    }
+    weeks.push(days)
+  }
+  return weeks
 }
