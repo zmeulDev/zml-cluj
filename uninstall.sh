@@ -28,7 +28,7 @@ else
 fi
 
 say "Removing shell plugins"
-for id in zml.app-switcher zml.dock-dots zml.desktop-menu zml.active-window zml.clock zml.snap; do
+for id in zml.app-switcher zml.dock-dots zml.desktop-menu zml.active-window zml.clock zml.snap zml.frame; do
   omarchy plugin disable "$id" 2>/dev/null || true
   rm -rf "${CONFIG:?}/plugins/$id"
 done

@@ -39,6 +39,7 @@ More: [app switcher over the full desktop](screenshots/app-switcher.jpg), [deskt
 | **Desktop menu** | Right-click the desktop for a menu: New Terminal, Open Files, New Browser Window, Change Wallpaper…, Themes…, Take Screenshot…, Omarchy Menu…, About This Computer. In English or Romanian, following Omarchy's language. |
 | **Dock** | Bottom, glassy, always visible. If the dock doesn't come back after the screen turns off (an Omarchy shell glitch when the monitor disconnects while locked), a small guard restarts the shell once you unlock. |
 | **Windows** | Floating by default (like macOS) with rounded corners. |
+| **Screen corners** | The top two corners of the screen rounded in black, like a MacBook display and the macOS menu bar, with Apple's continuous curve. Hidden when a window is full screen. |
 | **Window tiling** | Like macOS Sequoia: drag a window to the left or right edge for half the screen, to a corner for a quarter, to the top edge to fill the screen; an outline shows where it goes, at once if you hold Option (Alt). Ctrl+Alt shortcuts, and a Window menu when you click the app name in the menu bar. |
 | **Font** | [Inter](https://rsms.me/inter/), the open font closest to macOS's SF Pro, at macOS's 13px: apps, menus, popups, the menu bar app name and the clock. Terminals keep JetBrains Mono. |
 | **Cursor** | [apple_cursor](https://github.com/ful1e5/apple_cursor), an open-source cursor drawn after macOS's, at size 24. |
@@ -78,6 +79,7 @@ Options:
 | `--no-gtk` | Keep your current GTK theme. |
 | `--mx-master` | Install Solaar and set up the Logitech MX Master 3S gesture button and gestures (see below). Asks for your password. |
 | `--no-snap` | Leave out window tiling (the `zml.snap` plugin and its Ctrl+Alt shortcuts). |
+| `--no-frame` | Leave out the rounded screen corners (the `zml.frame` plugin). |
 
 The installer backs up everything it changes first: `~/.config/omarchy/shell.json`,
 `~/.config/hypr/bindings.lua`, `looknfeel.lua` and `hyprland.lua`, any plugins with the same names, and your theme,
@@ -96,7 +98,7 @@ If you'd rather do it by hand, these are the same steps:
 2. **Icons:** `python3 icons/make_squircle.py` writes the set to `~/.config/omarchy/icons/squircle/`.
 3. **Plugins:** copy `plugins/zml.*` to `~/.config/omarchy/plugins/`, then run
    `omarchy plugin enable zml.app-switcher`, `omarchy plugin enable zml.dock-dots`,
-   `omarchy plugin enable zml.desktop-menu` and `omarchy plugin enable zml.snap`.
+   `omarchy plugin enable zml.desktop-menu`, `omarchy plugin enable zml.snap` and `omarchy plugin enable zml.frame`.
 4. **Bar:** run `omarchy bar background glassy`. In `~/.config/omarchy/shell.json`, set
    `bar.layout.left` to `omarchy.menu` and `zml.active-window`, empty the three
    center sections, move their widgets to `right`, and put `omarchy.clock` last
