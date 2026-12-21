@@ -39,7 +39,7 @@ More: [app switcher over the full desktop](screenshots/app-switcher.jpg), [deskt
 | **Desktop menu** | Right-click the desktop for a menu: New Terminal, Open Files, New Browser Window, Change Wallpaper…, Themes…, Take Screenshot…, Omarchy Menu…, About This Computer. In English or Romanian, following Omarchy's language. |
 | **Dock** | Bottom, glassy, always visible. If the dock doesn't come back after the screen turns off (an Omarchy shell glitch when the monitor disconnects while locked), a small guard restarts the shell once you unlock. |
 | **Windows** | Floating by default (like macOS) with rounded corners. |
-| **Window tiling** | Like macOS Sequoia: drag a window to the left or right edge for half the screen, to a corner for a quarter, to the top edge to fill the screen; an outline shows where it goes. Ctrl+Alt shortcuts, and a Window menu when you click the app name in the menu bar. |
+| **Window tiling** | Like macOS Sequoia: drag a window to the left or right edge for half the screen, to a corner for a quarter, to the top edge to fill the screen; an outline shows where it goes, at once if you hold Option (Alt). Ctrl+Alt shortcuts, and a Window menu when you click the app name in the menu bar. |
 | **Font** | [Inter](https://rsms.me/inter/), the open font closest to macOS's SF Pro, at macOS's 13px: apps, menus, popups, the menu bar app name and the clock. Terminals keep JetBrains Mono. |
 | **Cursor** | [apple_cursor](https://github.com/ful1e5/apple_cursor), an open-source cursor drawn after macOS's, at size 24. |
 | **GTK theme** | [WhiteSur](https://github.com/vinceliuice/WhiteSur-gtk-theme) for GTK windows and dialogs (Open/Save in Chrome, Disks…), light or dark with the Omarchy theme. Qt apps (Folio, Plain…), Flutter apps (LocalSend) and libadwaita apps (Papers) keep their own look. |
@@ -127,8 +127,9 @@ If you'd rather do it by hand, these are the same steps:
 - **Move or resize a floating window:** hold Super and drag with the left mouse button to move it, or the right button to resize it.
 - **Tile windows** (like macOS): drag a window by its title bar (or with Super) to an edge and
   pause: an outline shows where it will go, and letting go puts it there. Left or right edge: half
-  the screen; a corner: a quarter; the top edge: the whole screen. Hold Alt while dragging to see
-  the outline at once. Drag a tiled window away and it gets its old size back.
+  the screen; a corner: a quarter; the top edge: the whole screen. Hold Option (Alt) while
+  dragging and the outline shows at once, with no pause, as on the Mac. Drag a tiled window away
+  and it gets its old size back.
   Click the app name in the menu bar for the Window menu (Minimize, Fill, Center, Move & Resize,
   Close Window), or use the keys:
 
