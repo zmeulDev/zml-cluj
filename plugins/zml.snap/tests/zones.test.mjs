@@ -76,3 +76,17 @@ test("arrangeTargets takes the active window then recent ones on its workspace",
 test("arrangeTargets is empty when the active window is gone", () => {
   assert.deepEqual(Zones.arrangeTargets(clients, "0xz", 2), [])
 })
+
+test("hasTitlebar: Omarchy's titlebar tag, except browsers that draw their own frame and pip windows", () => {
+  assert.equal(Zones.hasTitlebar({ class: "foot", tags: ["omarchy-titlebar*"] }), true)
+  assert.equal(Zones.hasTitlebar({ class: "chrome-web.whatsapp.com__-Default", tags: ["omarchy-titlebar*"] }), true)
+  assert.equal(Zones.hasTitlebar({ class: "google-chrome", tags: ["omarchy-titlebar*"] }), false)
+  assert.equal(Zones.hasTitlebar({ class: "brave-browser", tags: ["omarchy-titlebar"] }), false)
+  assert.equal(Zones.hasTitlebar({ class: "mpv", tags: ["omarchy-titlebar*", "pip*"] }), false)
+  assert.equal(Zones.hasTitlebar({ class: "foot", tags: [] }), false)
+})
+
+test("windowRect leaves room above the window for its titlebar", () => {
+  assert.deepEqual(Zones.windowRect({ x: 10, y: 38, width: 1705, height: 1332 }, 30), { x: 10, y: 68, width: 1705, height: 1302 })
+  assert.deepEqual(Zones.windowRect({ x: 10, y: 38, width: 1705, height: 1332 }, 0), { x: 10, y: 38, width: 1705, height: 1332 })
+})

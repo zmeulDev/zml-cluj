@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "zml.snap",
+  "name": "Window tiling",
+  "version": "1.0.0",
+  "author": "zml",
+  "description": "macOS-style window tiling: drag to edges, Ctrl+Alt shortcuts, Window menu",
+  "kinds": [
+    "service"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "service": "Service.qml"
+  }
+}

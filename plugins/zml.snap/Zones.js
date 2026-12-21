@@ -141,3 +141,26 @@ function arrangeTargets(clients, activeAddress, count) {
   for (var j = 0; j < others.length && result.length < count; j++) result.push(others[j].address)
   return result.slice(0, Math.max(0, count))
 }
+
+// Browsers that Omarchy leaves to draw their own frame (o.chromium_browsers in
+// Omarchy's hypr/helpers.lua).
+var SELF_FRAMED_RE = /^((google-)?[cC]hrom(e|ium)|[bB]rave-(browser|origin)|[mM]icrosoft-edge|Vivaldi-stable|helium)$/
+
+// Whether Omarchy's titlebar sits above this window.
+function hasTitlebar(client) {
+  var tags = client && Array.isArray(client.tags) ? client.tags : []
+  var tagged = false
+  for (var i = 0; i < tags.length; i++) {
+    var tag = String(tags[i])
+    if (tag === "pip" || tag === "pip*") return false
+    if (tag.indexOf("omarchy-titlebar") === 0) tagged = true
+  }
+  return tagged && !SELF_FRAMED_RE.test(String(client.class || ""))
+}
+
+// The window's own rect inside a zone: the titlebar is drawn above the
+// window, so the window starts lower and is shorter by that much.
+function windowRect(zone, titlebarHeight) {
+  var tb = Math.max(0, Math.floor(num(titlebarHeight)))
+  return { x: zone.x, y: zone.y + tb, width: zone.width, height: Math.max(0, zone.height - tb) }
+}
