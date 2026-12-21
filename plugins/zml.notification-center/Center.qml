@@ -37,6 +37,9 @@ Item {
   property bool closing: false
   property var state: ({ kept: [], cleared: {} })
   property bool stateReady: false
+  // history.json and live.json have each loaded (or are missing): the first
+  // merge waits for them, so it never works from half the picture.
+  property int sourcesSettled: 0
   property string savedText: ""
   property var expanded: ({})
   property real now: Date.now() / 1000
@@ -68,8 +71,8 @@ Item {
   }
 
   function refresh() {
-    if (!root.stateReady) return
-    var next = Model.merge(root.state, Model.parseRows(liveFile.text()), Model.parseRows(historyFile.text()))
+    if (!root.stateReady || root.sourcesSettled < 2) return
+    var next = Model.merge(root.state, Model.parseRows(liveFile.text()), Model.parseRows(historyFile.text()), Date.now() / 1000)
     root.save(next)
   }
 
@@ -153,8 +156,10 @@ Item {
     path: root.omarchyDir + "/history.json"
     watchChanges: true
     printErrors: false
+    property bool settled: false
     onFileChanged: reload()
-    onLoaded: root.refresh()
+    onLoaded: { if (!settled) { settled = true; root.sourcesSettled++ } root.refresh() }
+    onLoadFailed: { if (!settled) { settled = true; root.sourcesSettled++ } root.refresh() }
   }
 
   FileView {
@@ -162,8 +167,10 @@ Item {
     path: root.omarchyDir + "/live.json"
     watchChanges: true
     printErrors: false
+    property bool settled: false
     onFileChanged: reload()
-    onLoaded: root.refresh()
+    onLoaded: { if (!settled) { settled = true; root.sourcesSettled++ } root.refresh() }
+    onLoadFailed: { if (!settled) { settled = true; root.sourcesSettled++ } root.refresh() }
   }
 
   FileView {
@@ -201,7 +208,12 @@ Item {
   Connections {
     target: Hyprland
     function onRawEvent(event) {
-      if (event && String(event.name) === "fullscreen" && String(event.data) === "1") root.close()
+      if (!event || !root.opened) return
+      var name = String(event.name)
+      // A window going fullscreen, or focus moving to another monitor (a click
+      // there doesn't reach this panel's window), closes it.
+      if ((name === "fullscreen" && String(event.data) === "1") || name === "focusedmon" || name === "focusedmonv2")
+        root.close()
     }
   }
 
@@ -261,12 +273,27 @@ Item {
         y: 8
         spacing: 10
 
-        Card {
-          width: column.width
+        // Nothing to show: one small glass card, like macOS's empty state.
+        Rectangle {
           visible: root.groups.length === 0
-          closable: false
-          row: ({ summary: strings.t("empty"), app: "" })
+          width: column.width
           height: visible ? 44 : 0
+          radius: 18
+          color: Qt.rgba(Commons.Color.popups.background.r, Commons.Color.popups.background.g,
+                         Commons.Color.popups.background.b, 0.72)
+          border.width: 0.5
+          border.color: Qt.rgba(0, 0, 0, 0.12)
+
+          Text {
+            anchors.centerIn: parent
+            text: strings.t("empty")
+            color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.6)
+            font.family: Style.font.menuFamily
+            font.pixelSize: 13
+            font.weight: Font.DemiBold
+          }
+
+          MouseArea { anchors.fill: parent }
         }
 
         Repeater {

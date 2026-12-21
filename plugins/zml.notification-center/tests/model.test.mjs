@@ -45,7 +45,22 @@ test("cleared rows never come back while Omarchy still has them", () => {
 })
 
 test("cleared keys are forgotten once Omarchy forgets them", () => {
-  const s = M.merge({ kept: [], cleared: { a1: 500 } }, [], [])
+  const s = M.merge({ kept: [], cleared: { a1: 500 } }, [], [], 500 + 3 * 86400)
+  assert.equal("a1" in s.cleared, false)
+})
+
+test("a fresh clear survives a merge that sees no Omarchy rows yet", () => {
+  // The state file can load before history.json, or history.json can be
+  // briefly unreadable: a recent clear must not be lost to that.
+  let s = M.merge({ kept: [], cleared: { a1: 1000 } }, [], [], 1000 + 60)
+  assert.equal(s.cleared.a1, 1000)
+  s = M.merge(s, [], [row("a1", { ts: 900 })], 1000 + 120)
+  assert.deepEqual(s.kept, [])
+})
+
+test("an updated notification under a cleared key shows again", () => {
+  const s = M.merge({ kept: [], cleared: { a1: 500 } }, [], [row("a1", { ts: 600 })], 700)
+  assert.deepEqual(s.kept.map((r) => r.key), ["a1"])
   assert.equal("a1" in s.cleared, false)
 })
 

@@ -50,27 +50,35 @@ function parseState(text) {
 function byNewest(a, b) { return b.ts - a.ts }
 
 // Folds Omarchy's current files into the kept copy. Live rows are the
-// freshest, then history, then what was kept. A cleared key is remembered
-// only while Omarchy's files still hold it, so it can't come back from them.
-function merge(state, live, history) {
+// freshest, then history, then what was kept. A cleared key hides its row
+// unless Omarchy has since replaced that notification (a newer ts under the
+// same key). It is remembered while Omarchy still holds the row, and for
+// CLEAR_MEMORY seconds in any case: Omarchy keeps history 24 hours, and its
+// files can load after the state file or be briefly unreadable.
+var CLEAR_MEMORY = 2 * 86400
+
+function merge(state, live, history, now) {
   var seen = {}
   var rows = []
   var sources = [live || [], history || [], (state && state.kept) || []]
   var cleared = (state && state.cleared) || {}
+  var t = Number(now) || 0
+  var keptCleared = {}
   for (var s = 0; s < sources.length; s++) {
     for (var i = 0; i < sources[s].length; i++) {
       var r = sources[s][i]
       if (!validRow(r) || seen[r.key]) continue
       seen[r.key] = true
-      if (!(r.key in cleared)) rows.push(r)
+      if (r.key in cleared && cleared[r.key] >= r.ts) {
+        if (s < 2) keptCleared[r.key] = cleared[r.key]
+      } else {
+        rows.push(r)
+      }
     }
   }
   rows.sort(byNewest)
-  var present = {}
-  for (s = 0; s < 2; s++)
-    for (i = 0; i < sources[s].length; i++) if (sources[s][i]) present[sources[s][i].key] = true
-  var keptCleared = {}
-  for (var key in cleared) if (present[key]) keptCleared[key] = cleared[key]
+  for (var key in cleared)
+    if (!(key in keptCleared) && !seen[key] && t - cleared[key] < CLEAR_MEMORY) keptCleared[key] = cleared[key]
   return { kept: rows.slice(0, KEEP_LIMIT), cleared: keptCleared }
 }
 

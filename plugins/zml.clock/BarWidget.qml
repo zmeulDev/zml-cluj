@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import Quickshell.Io
 import qs.Commons
 import qs.Ui
@@ -131,17 +130,12 @@ BarWidget {
   onBarChanged: injectPanel()
   onSettingsChanged: injectPanel()
 
-  // zml-cluj: whether zml.notification-center is installed (left out with
-  // --no-notification-center); without it a click opens the calendar as before.
-  FileView {
+  // zml-cluj: asks zml.notification-center to toggle; omarchy-shell exits
+  // non-zero when nothing serves that target, and the calendar opens instead.
+  Process {
     id: notificationCenter
-    property bool installed: false
-    path: Quickshell.env("HOME") + "/.config/omarchy/plugins/zml.notification-center/manifest.json"
-    watchChanges: true
-    printErrors: false
-    onFileChanged: reload()
-    onLoaded: installed = true
-    onLoadFailed: installed = false
+    command: ["omarchy-shell", "zml.notification-center", "toggle"]
+    onExited: function(code) { if (code !== 0) root.togglePanel() }
   }
 
   WallClock {
@@ -195,10 +189,9 @@ BarWidget {
     onPressed: function(b) {
       if (b === Qt.RightButton) root.cycleFormat()
       else if (b === Qt.MiddleButton) { if (root.bar) root.bar.run("omarchy-menu-timezone") }
-      else if (notificationCenter.installed)
-        // zml-cluj: as on macOS, the date and time open Notification Center.
-        Quickshell.execDetached(["omarchy-shell", "zml.notification-center", "toggle"])
-      else root.togglePanel()
+      // zml-cluj: as on macOS, the date and time open Notification Center;
+      // without it (not installed, or disabled) the calendar opens as before.
+      else if (!notificationCenter.running) notificationCenter.running = true
     }
 
     Column {
