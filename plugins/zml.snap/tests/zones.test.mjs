@@ -1,0 +1,78 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { loadLib } from "./loadLib.mjs"
+
+const Zones = loadLib("Zones.js")
+const mon = { x: 0, y: 0, width: 3440, height: 1440, scale: 1, transform: 0, reserved: [0, 28, 0, 0] }
+const area = Zones.usableArea(mon, 60, 10)
+const gap = 10
+
+test("usableArea removes the bar, the dock and the outer gaps", () => {
+  assert.deepEqual(area, { x: 10, y: 38, width: 3420, height: 1332 })
+})
+
+test("usableArea works on a second, scaled and rotated monitor", () => {
+  const second = { x: 3440, y: 0, width: 3840, height: 2160, scale: 1.5, transform: 1, reserved: [0, 28, 0, 0] }
+  assert.deepEqual(Zones.usableArea(second, 60, 10), { x: 3450, y: 38, width: 1420, height: 2452 })
+})
+
+test("halves split with the gap between them", () => {
+  assert.deepEqual(Zones.zoneRect("left", area, gap), { x: 10, y: 38, width: 1705, height: 1332 })
+  assert.deepEqual(Zones.zoneRect("right", area, gap), { x: 1725, y: 38, width: 1705, height: 1332 })
+  assert.deepEqual(Zones.zoneRect("top", area, gap), { x: 10, y: 38, width: 3420, height: 661 })
+  assert.deepEqual(Zones.zoneRect("bottom", area, gap), { x: 10, y: 709, width: 3420, height: 661 })
+})
+
+test("quarters combine both splits", () => {
+  assert.deepEqual(Zones.zoneRect("top-left", area, gap), { x: 10, y: 38, width: 1705, height: 661 })
+  assert.deepEqual(Zones.zoneRect("bottom-right", area, gap), { x: 1725, y: 709, width: 1705, height: 661 })
+})
+
+test("fill is the usable area and center keeps the window's size", () => {
+  assert.deepEqual(Zones.zoneRect("fill", area, gap), area)
+  assert.deepEqual(Zones.zoneRect("center", area, gap, { width: 1099, height: 1121 }), { x: 1170, y: 143, width: 1099, height: 1121 })
+})
+
+test("center caps a window larger than the usable area", () => {
+  assert.deepEqual(Zones.zoneRect("center", area, gap, { width: 5000, height: 2000 }), area)
+})
+
+test("unknown zone gives null", () => {
+  assert.equal(Zones.zoneRect("nope", area, gap), null)
+})
+
+test("classifyPointer maps edges and corners to zones", () => {
+  const c = (x, y) => Zones.classifyPointer(x, y, 3440, 1440)
+  assert.equal(c(0, 500), "left")
+  assert.equal(c(3439, 500), "right")
+  assert.equal(c(1700, 0), "fill")
+  assert.equal(c(0, 50), "top-left")
+  assert.equal(c(50, 0), "top-left")
+  assert.equal(c(3439, 1430), "bottom-right")
+  assert.equal(c(1700, 1439), "")
+  assert.equal(c(500, 500), "")
+})
+
+test("arrangeZones lists the zones of each arrangement", () => {
+  assert.deepEqual(Zones.arrangeZones("quarters"), ["top-left", "top-right", "bottom-left", "bottom-right"])
+  assert.deepEqual(Zones.arrangeZones("left-right"), ["left", "right"])
+  assert.deepEqual(Zones.arrangeZones("right-left"), ["right", "left"])
+  assert.deepEqual(Zones.arrangeZones("top-bottom"), ["top", "bottom"])
+  assert.deepEqual(Zones.arrangeZones("x"), [])
+})
+
+const client = (address, ws, focusHistoryID, extra) =>
+  Object.assign({ address, workspace: { id: ws }, monitor: 0, focusHistoryID, mapped: true, hidden: false, tags: [] }, extra || {})
+const clients = [
+  client("0xb", 1, 2), client("0xa", 1, 0), client("0xc", 1, 1), client("0xd", 2, 3),
+  client("0xe", 1, 4, { tags: ["omarchy-minimized-from-1"] }), client("0xf", 1, 5, { hidden: true })
+]
+
+test("arrangeTargets takes the active window then recent ones on its workspace", () => {
+  assert.deepEqual(Zones.arrangeTargets(clients, "0xa", 4), ["0xa", "0xc", "0xb"])
+  assert.deepEqual(Zones.arrangeTargets(clients, "0xa", 2), ["0xa", "0xc"])
+})
+
+test("arrangeTargets is empty when the active window is gone", () => {
+  assert.deepEqual(Zones.arrangeTargets(clients, "0xz", 2), [])
+})
