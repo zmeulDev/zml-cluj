@@ -3,7 +3,7 @@
 ## Intent
 Give missed notifications a home, the way macOS does: click the date and time
 in the menu bar and Notification Center slides in from the right, with
-notifications stacked per app and a calendar widget below. It should feel like
+notifications stacked per app. It should feel like
 a real Mac, not a cheap copy. Inspired by
 [Estilo Mac Notifications](https://github.com/MarcianoDeHolanda/omarchy-estilo-mac-notifications)
 (`notta.estilo-mac-notifications`, MIT), whose bell icon and single popup card
@@ -21,14 +21,14 @@ done, then this, then the dock).
 - Clear one notification, or a whole app group.
 - A click on a notification brings its app forward (or opens it) and closes the
   panel.
-- A month calendar widget below the notifications.
 - English and Romanian, following Omarchy's language.
 
 ## Non-goals
 - Banners (the pop-ups when a notification arrives): Omarchy's toasts stay as
   they are.
 - Focus / Do Not Disturb controls, notification settings, reply actions.
-- Widgets other than the calendar (weather, reminders...).
+- Widgets (calendar, weather, reminders...): the user dropped the calendar
+  widget, since the clock already has a calendar built in.
 - A bell or any new icon in the bar.
 
 ## Anti-goals
@@ -117,7 +117,7 @@ the column scrolls.
   `~/.local/state/zml-cluj/notification-center.json` (mode 600, like
   Omarchy's). A cleared key is remembered while Omarchy's files still hold
   that row, so it cannot come back from them.
-- With nothing to show, only the widgets appear (no "No notifications" card).
+- With nothing to show, one small glass card says "No Notifications".
 
 **Icons.** The app's desktop entry (`DesktopEntries.heuristicLookup(app)`, as
 `zml.active-window` does) gives the icon from the current icon theme
@@ -141,18 +141,10 @@ sender action a stored row no longer has:
 The notification is then cleared (as macOS does with one you clicked) and the
 panel closes.
 
-**Calendar widget.** A glass card below the notifications: month and year
-heading, weekday initials, the month's days, today in a filled accent circle,
-days of other months dimmed. The week start follows the clock's
-`weekStartDay` setting and otherwise the locale. No browsing between months
-(macOS's small calendar widget doesn't), and no week numbers, year bar or
-life bar.
-
 **Plugin.** `plugins/zml.notification-center/`, kind `service`, IPC target
 `zml.notification-center` with `toggle`, `open`, `close`. Pure logic (row
-parsing, filtering, grouping, relative time, month grid) in a `.pragma library`
-JS file with node tests; the month grid copied from `zml.clock/Model.js`
-rather than imported across plugin folders. i18n in `i18n/en.json` and
+parsing, filtering, grouping, relative time) in a `.pragma library`
+JS file with node tests. i18n in `i18n/en.json` and
 `i18n/ro.json`.
 
 **Install.** Installed and enabled by default; `--no-notification-center`
