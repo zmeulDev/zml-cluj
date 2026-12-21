@@ -71,15 +71,17 @@ Item {
   }
 
   function refresh() {
-    if (!root.stateReady || root.sourcesSettled < 2) return
+    if (!root.folderReady || !root.stateReady || root.sourcesSettled < 2) return
     var next = Model.merge(root.state, Model.parseRows(liveFile.text()), Model.parseRows(historyFile.text()), Date.now() / 1000)
     root.save(next)
   }
 
   function save(next) {
     var text = JSON.stringify({ version: 1, kept: next.kept, cleared: next.cleared }) + "\n"
-    root.state = next
+    // Unchanged: keep the same state object, so the cards aren't rebuilt
+    // (a × under the pointer would hide) each time Omarchy rewrites its files.
     if (text === root.savedText) return
+    root.state = next
     root.savedText = text
     stateFile.setText(text)
   }
@@ -128,8 +130,17 @@ Item {
     return out
   }
 
+  function apps() {
+    var out = []
+    var list = DesktopEntries.applications.values
+    for (var i = 0; i < list.length; i++)
+      out.push({ id: String(list[i].id || ""), name: String(list[i].name || ""),
+                 wmClass: String(list[i].startupClass || ""), exec: String(list[i].execString || "") })
+    return out
+  }
+
   function activate(row) {
-    var action = Model.clickAction(row, root.windows())
+    var action = Model.clickAction(row, root.windows(), root.apps())
     switch (action.kind) {
     case "exec": Quickshell.execDetached(action.argv); break
     case "open": Quickshell.execDetached(["xdg-open", action.path]); break
@@ -141,15 +152,23 @@ Item {
       }
       break
     case "url": Qt.openUrlExternally(action.url); break
+    // Launched the way Omarchy's dock does, in its own scope.
+    case "launch": Quickshell.execDetached(["uwsm-app", "--", "gtk-launch", "--", action.id + ".desktop"]); break
     case "app": Quickshell.execDetached(["omarchy-hyprland-focus-app", action.app]); break
     }
     root.clearKeys([row.key])
     root.close()
   }
 
-  // The notifications' text is private: the folder is the user's alone, and
-  // each save (a new file, written atomically) is made 600 like Omarchy's.
-  Component.onCompleted: Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && chmod 700 "$1"', "sh", root.stateDir])
+  // The notifications' text is private: the folder is the user's alone
+  // before anything is written to it, and each save (a new file, written
+  // atomically) is made 600 like Omarchy's.
+  property bool folderReady: false
+  Process {
+    running: true
+    command: ["sh", "-c", 'mkdir -p "$1" && chmod 700 "$1"', "sh", root.stateDir]
+    onExited: { root.folderReady = true; stateFile.reload() }
+  }
 
   FileView {
     id: historyFile
@@ -185,7 +204,10 @@ Item {
       root.stateReady = true
       root.refresh()
     }
-    onLoadFailed: {
+    // Only a missing file means "nothing kept yet"; any other read error
+    // leaves the state alone rather than overwrite the kept copy.
+    onLoadFailed: function(error) {
+      if (error !== FileViewError.FileNotFound) return
       root.stateReady = true
       root.refresh()
     }
@@ -313,6 +335,9 @@ Item {
               width: parent.width
               height: visible ? 26 : 0
 
+              // A click on the header is not a click outside the cards.
+              MouseArea { anchors.fill: parent }
+
               Text {
                 anchors.left: parent.left
                 anchors.leftMargin: 6
@@ -336,8 +361,7 @@ Item {
                   onClicked: root.setExpanded(groupItem.modelData.id, false)
                 }
                 Pill {
-                  label: "✕"
-                  round: true
+                  label: strings.t("clearAll")
                   onClicked: root.clearGroup(groupItem.modelData)
                 }
               }
@@ -398,6 +422,91 @@ Item {
                 timeText: root.timeText(modelData.ts)
                 onActivated: root.activate(modelData)
                 onCloseClicked: root.clearKeys([modelData.key])
+              }
+            }
+          }
+        }
+
+        // The month, as macOS's calendar widget shows it under the notifications.
+        Rectangle {
+          id: calendar
+          readonly property var today: new Date(root.now * 1000)
+          readonly property int weekStart: root.locale.firstDayOfWeek % 7
+          readonly property var weeks: Model.calendarWeeks(today.getFullYear(), today.getMonth(), weekStart, today.getDate())
+          readonly property color ink: Commons.Color.popups.text
+          readonly property color red: Commons.Color.urgent
+
+          width: column.width
+          height: calendarColumn.implicitHeight + 26
+          radius: 18
+          color: Qt.rgba(Commons.Color.popups.background.r, Commons.Color.popups.background.g,
+                         Commons.Color.popups.background.b, 0.72)
+          border.width: 0.5
+          border.color: Qt.rgba(0, 0, 0, 0.12)
+
+          MouseArea { anchors.fill: parent }
+
+          Column {
+            id: calendarColumn
+            x: 16
+            y: 13
+            width: parent.width - 32
+            spacing: 4
+
+            Text {
+              text: root.locale.standaloneMonthName(calendar.today.getMonth(), Locale.LongFormat).toUpperCase()
+              color: calendar.red
+              font.family: Style.font.menuFamily
+              font.pixelSize: 12
+              font.weight: Font.Bold
+              font.letterSpacing: 0.3
+            }
+
+            Grid {
+              columns: 7
+              width: parent.width
+              rowSpacing: 2
+
+              Repeater {
+                model: 7
+                delegate: Text {
+                  required property int index
+                  width: calendarColumn.width / 7
+                  horizontalAlignment: Text.AlignHCenter
+                  text: root.locale.dayName((calendar.weekStart + index) % 7, Locale.NarrowFormat)
+                  color: Qt.rgba(calendar.ink.r, calendar.ink.g, calendar.ink.b, 0.5)
+                  font.family: Style.font.menuFamily
+                  font.pixelSize: 11
+                  font.weight: Font.DemiBold
+                }
+              }
+
+              Repeater {
+                model: [].concat.apply([], calendar.weeks)
+                delegate: Item {
+                  required property var modelData
+                  width: calendarColumn.width / 7
+                  height: 24
+
+                  Rectangle {
+                    anchors.centerIn: parent
+                    width: 22
+                    height: 22
+                    radius: 11
+                    color: calendar.red
+                    visible: parent.modelData.today
+                  }
+
+                  Text {
+                    anchors.centerIn: parent
+                    text: Commons.I18n.formatNumber(parent.modelData.day)
+                    color: parent.modelData.today ? "white"
+                         : Qt.rgba(calendar.ink.r, calendar.ink.g, calendar.ink.b, parent.modelData.inMonth ? 0.9 : 0.3)
+                    font.family: Style.font.menuFamily
+                    font.pixelSize: 12
+                    font.weight: parent.modelData.today ? Font.Bold : Font.Normal
+                  }
+                }
               }
             }
           }

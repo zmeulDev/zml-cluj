@@ -4,6 +4,6 @@
   "hours": "%1h",
   "yesterday": "Yesterday",
   "showLess": "Show less",
-  "clear": "Clear",
-  "empty": "No Notifications"
+  "empty": "No Notifications",
+  "clearAll": "Clear All"
 }

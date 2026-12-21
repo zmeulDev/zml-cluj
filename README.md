@@ -20,9 +20,9 @@ Tested on Omarchy 4.6.0.
 
 ![Window tiling: a window on the left half, another dragged to the bottom-right corner with its outline](screenshots/tiling.jpg)
 
-**Notification Center:** click the date and time in the menu bar; notifications are stacked per app as glass cards.
+**Notification Center:** click the date and time in the menu bar; notifications are stacked per app as glass cards, with the calendar below.
 
-![Notification Center: WhatsApp and Herdr stacks and an Omarchy notification as glass cards under the menu bar](screenshots/notification-center.png)
+![Notification Center: a Herdr notification, a WhatsApp stack and the month's calendar as glass cards under the menu bar](screenshots/notification-center.png)
 
 More: [app switcher over the full desktop](screenshots/app-switcher.jpg), [desktop menu over the full desktop](screenshots/desktop-menu.jpg).
 
@@ -43,7 +43,7 @@ More: [app switcher over the full desktop](screenshots/app-switcher.jpg), [deskt
 | **Desktop menu** | Right-click the desktop for a menu: New Terminal, Open Files, New Browser Window, Change Wallpaper…, Themes…, Take Screenshot…, Omarchy Menu…, About This Computer. In English or Romanian, following Omarchy's language. |
 | **Dock** | Bottom, glassy, always visible. If the dock doesn't come back after the screen turns off (an Omarchy shell glitch when the monitor disconnects while locked), a small guard restarts the shell once you unlock. |
 | **Windows** | Floating by default (like macOS) with rounded corners. |
-| **Notification Center** | Click the date and time in the menu bar: your notifications slide in from the right as glass cards, stacked per app and kept until you clear them. Click one to go to its app. |
+| **Notification Center** | Click the date and time in the menu bar: your notifications slide in from the right as glass cards, stacked per app and kept until you clear them, with the month's calendar below. Click one to go to its app (opening it if needed); Clear All clears an app's stack. |
 | **Screen corners** | The top two corners of the screen rounded in black, like a MacBook display and the macOS menu bar, with Apple's continuous curve. Hidden when a window is full screen. |
 | **Window tiling** | Like macOS Sequoia: drag a window to the left or right edge for half the screen, to a corner for a quarter, to the top edge to fill the screen; an outline shows where it goes, at once if you hold Option (Alt). Ctrl+Alt shortcuts, and a Window menu when you click the app name in the menu bar. |
 | **Font** | [Inter](https://rsms.me/inter/), the open font closest to macOS's SF Pro, at macOS's 13px: apps, menus, popups, the menu bar app name and the clock. Terminals keep JetBrains Mono. |

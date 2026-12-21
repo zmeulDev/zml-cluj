@@ -161,3 +161,17 @@ blur rule goes in and out with the existing looknfeel block. README: a row in
 - Whether the click-outside catcher is one full-screen layer or the panel's
   own window with an input mask, as long as clicks outside close the panel
   and nothing else gets them while it is open.
+
+## Changes after first use (2026-12-21)
+The user asked, after trying it:
+- **Calendar back:** a glass calendar card under the notifications (month
+  name in red capitals, weekday initials, today in a filled red circle, days
+  of other months dimmed, as many rows as the month needs, week start from
+  the locale). This replaces the earlier non-goal.
+- **Clear All:** an expanded group's header has "Show less" and a "Clear All"
+  pill (instead of a bare ×), so a long stack clears in one click.
+- **Clicking opens the app:** a notification whose app has no window open
+  launches its desktop entry (`uwsm-app -- gtk-launch -- <id>.desktop`, as
+  Omarchy's dock does); a web notification opens its web app (an entry whose
+  class or command names the site) before falling back to the browser. The
+  old last step (`omarchy-hyprland-focus-app`) only focused and never launched.
