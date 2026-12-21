@@ -431,7 +431,8 @@ Item {
         Rectangle {
           id: calendar
           readonly property var today: new Date(root.now * 1000)
-          readonly property int weekStart: root.locale.firstDayOfWeek % 7
+          // Weeks start on Monday, as the clock's calendar does (set by install.sh).
+          readonly property int weekStart: 1
           readonly property var weeks: Model.calendarWeeks(today.getFullYear(), today.getMonth(), weekStart, today.getDate())
           readonly property color ink: Commons.Color.popups.text
           readonly property color red: Commons.Color.urgent

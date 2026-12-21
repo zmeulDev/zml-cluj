@@ -166,8 +166,8 @@ blur rule goes in and out with the existing looknfeel block. README: a row in
 The user asked, after trying it:
 - **Calendar back:** a glass calendar card under the notifications (month
   name in red capitals, weekday initials, today in a filled red circle, days
-  of other months dimmed, as many rows as the month needs, week start from
-  the locale). This replaces the earlier non-goal.
+  of other months dimmed, as many rows as the month needs, weeks from Monday,
+  like the clock's calendar, which install.sh sets to Monday too). This replaces the earlier non-goal.
 - **Clear All:** an expanded group's header has "Show less" and a "Clear All"
   pill (instead of a bare ×), so a long stack clears in one click.
 - **Clicking opens the app:** a notification whose app has no window open

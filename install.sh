@@ -263,7 +263,7 @@ if (( SET_BAR )); then
     (.bar.layout // {}) as $l
     | ([$l.left, $l.centerBegin, $l.center, $l.centerEnd, $l.right] | map(. // []) | add) as $all
     | (first($all[] | select(.id == "omarchy.menu")) // {id: "omarchy.menu"}) as $menu
-    | ((first($all[] | select(.id == "zml.clock" or .id == "omarchy.clock")) // {}) + {id: "zml.clock", format: "ddd d MMM  HH:mm"}) as $clock
+    | ((first($all[] | select(.id == "zml.clock" or .id == "omarchy.clock")) // {}) + {id: "zml.clock", format: "ddd d MMM  HH:mm", weekStartDay: "monday"}) as $clock
     | [$all[] | select(.id as $i | ["omarchy.menu", "omarchy.workspaces", "omarchy.active-window", "zml.active-window", "omarchy.clock", "zml.clock"] | index($i) | not)] as $rest
     | .bar.layout.left = [$menu, {id: "zml.active-window"}]
     | .bar.layout.centerBegin = [] | .bar.layout.center = [] | .bar.layout.centerEnd = []
