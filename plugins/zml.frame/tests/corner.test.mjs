@@ -46,3 +46,34 @@ test("defaults match a MacBook-like corner", () => {
   assert.equal(Corner.SEGMENTS, 32)
   assert.equal(Corner.EXPONENT, 5)
 })
+
+const screen = { x: 0, y: 0, width: 3440, height: 1440 }
+const win = (fullscreen, ws, at = [0, 0], size = [3440, 1440]) =>
+  ({ workspace: { id: ws.id, name: ws.name }, lastIpcObject: { fullscreen, at, size } })
+const ws1 = { id: 1, name: "1" }
+
+test("a real fullscreen window covering the screen hides the corners", () => {
+  assert.equal(Corner.coveredByFullscreen([win(2, ws1)], 1, true, null, screen), true)
+})
+
+test("a maximized window does not hide the corners", () => {
+  assert.equal(Corner.coveredByFullscreen([win(1, ws1, [0, 28], [3440, 1412])], 1, true, null, screen), false)
+})
+
+test("fullscreen on another workspace does not hide the corners", () => {
+  assert.equal(Corner.coveredByFullscreen([win(2, { id: 2, name: "2" })], 1, true, null, screen), false)
+})
+
+test("a fullscreen window scrolled off the screen does not hide the corners", () => {
+  assert.equal(Corner.coveredByFullscreen([win(2, ws1, [3440, 0])], 1, true, null, screen), false)
+})
+
+test("a fullscreen window on the open special workspace hides the corners", () => {
+  const scratch = { id: -98, name: "special:scratchpad" }
+  assert.equal(Corner.coveredByFullscreen([win(2, scratch)], 1, false, "special:scratchpad", screen), true)
+})
+
+test("no window info means the corners stay", () => {
+  assert.equal(Corner.coveredByFullscreen([{ workspace: ws1, lastIpcObject: null }], 1, true, null, screen), false)
+  assert.equal(Corner.coveredByFullscreen(null, 1, true, null, screen), false)
+})

@@ -27,6 +27,21 @@ Item {
     return list.map(function (p) { return Qt.point(p.x, p.y) })
   }
 
+  // Keep the fullscreen snapshot fresh, the way Omarchy's bar does: window
+  // fullscreen and focus changes, and special workspaces opening or closing.
+  Connections {
+    target: Hyprland
+    function onRawEvent(event) {
+      var name = event ? String(event.name) : ""
+      if (name === "fullscreen" || name === "activewindowv2" || name === "moveworkspacev2") {
+        Hyprland.refreshToplevels()
+        Hyprland.refreshWorkspaces()
+      } else if (name === "activespecial") {
+        Hyprland.refreshMonitors()
+      }
+    }
+  }
+
   Variants {
     model: Quickshell.screens
 
@@ -36,9 +51,17 @@ Item {
         required property var modelData
 
         readonly property var monitor: Hyprland.monitorFor(modelData)
+        readonly property bool underFullscreen: {
+          var workspace = monitor ? monitor.activeWorkspace : null
+          var ipc = monitor ? monitor.lastIpcObject : null
+          var special = ipc ? ipc.specialWorkspace : null
+          return !!workspace && !!ipc && Corner.coveredByFullscreen(Hyprland.toplevels.values,
+            workspace.id, workspace.hasFullscreen, special && special.name ? special.name : null,
+            { x: ipc.x, y: ipc.y, width: modelData.width, height: modelData.height })
+        }
 
         screen: modelData
-        visible: !(monitor?.activeWorkspace?.hasFullscreen ?? false)
+        visible: !underFullscreen
         color: "transparent"
         implicitHeight: Corner.EXTENT
         exclusionMode: ExclusionMode.Ignore

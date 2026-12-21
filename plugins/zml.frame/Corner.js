@@ -1,8 +1,9 @@
 .pragma library
 
-// Corner geometry for zml.frame: the black area outside a rounded screen
+// Geometry for zml.frame: the black area outside a rounded screen
 // corner. Apple rounds with "continuous" corners, a superellipse that eases
 // into the straight edge instead of a circular arc meeting it at a kink.
+// Also whether a fullscreen window covers the screen, which hides them.
 // Pure functions, tested with node.
 
 var EXTENT = 15     // px from the screen corner to where the curve meets the edge
@@ -39,4 +40,28 @@ function cornerPoints(extent, segments, exponent) {
 function mirrorX(points, width) {
   var w = num(width)
   return points.map(function (pt) { return { x: w - pt.x, y: pt.y } })
+}
+
+// Whether a real fullscreen window covers the screen, so the corners step
+// aside. Same rule as Omarchy's bar (BarModel.fullscreenOn): Hyprland's
+// hasFullscreen is also true for maximized windows, so only fullscreen mode
+// bit 2 counts, the window must cover the whole screen (a scrolled-off column
+// doesn't), and an open special workspace is checked instead of the normal one.
+function coveredByFullscreen(toplevels, workspaceId, hasFullscreen, specialName, screen) {
+  if (!specialName && !hasFullscreen) return false
+  var list = toplevels || []
+  for (var i = 0; i < list.length; i++) {
+    var t = list[i]
+    if (!t || !t.workspace) continue
+    if (specialName) {
+      if (t.workspace.name !== specialName) continue
+    } else if (t.workspace.id !== workspaceId) continue
+    var ipc = t.lastIpcObject
+    if (!ipc || (Number(ipc.fullscreen) & 2) === 0 || !ipc.at || !ipc.size) continue
+    // IPC geometry rounds logical pixels at fractional scales.
+    if (ipc.at[0] <= screen.x + 1 && ipc.at[1] <= screen.y + 1
+        && ipc.at[0] + ipc.size[0] >= screen.x + screen.width - 1
+        && ipc.at[1] + ipc.size[1] >= screen.y + screen.height - 1) return true
+  }
+  return false
 }
