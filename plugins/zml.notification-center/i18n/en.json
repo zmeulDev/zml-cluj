@@ -1,0 +1,9 @@
+{
+  "now": "now",
+  "minutes": "%1m",
+  "hours": "%1h",
+  "yesterday": "Yesterday",
+  "showLess": "Show less",
+  "clear": "Clear",
+  "empty": "No Notifications"
+}

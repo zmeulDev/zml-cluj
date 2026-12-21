@@ -1,0 +1,400 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import Quickshell
+import Quickshell.Hyprland
+import Quickshell.Io
+import Quickshell.Wayland
+import qs.Commons
+import qs.Commons as Commons
+import qs.Ui
+import "Model.js" as Model
+
+// macOS-style Notification Center. A click on the menu bar clock slides a
+// column of glass cards in from the right: notifications stacked per app, with
+// no panel behind them. They come from Omarchy's own notification files, and
+// the plugin keeps its own copy, so a notification stays until it is cleared
+// (Omarchy drops its history after 24 hours). Esc, a click anywhere else, or
+// a window going fullscreen closes it.
+//
+// Idea from Estilo Mac Notifications by MarcianoDeHolanda (MIT),
+// https://github.com/MarcianoDeHolanda/omarchy-estilo-mac-notifications:
+// reading Omarchy's history and stacking it per app. The look and behaviour
+// follow macOS instead of its bell and single card.
+Item {
+  id: root
+
+  property var shell: null
+  property var manifest: null
+  // The shell assigns this on every plugin, so it must stay writable.
+  property string omarchyPath: Quickshell.env("OMARCHY_PATH") || "/usr/share/omarchy"
+
+  readonly property string omarchyDir: Quickshell.env("HOME") + "/.local/state/omarchy/notifications"
+  readonly property string stateDir: Quickshell.env("HOME") + "/.local/state/zml-cluj"
+  readonly property string statePath: stateDir + "/notification-center.json"
+
+  property bool opened: false
+  property bool closing: false
+  property var state: ({ kept: [], cleared: {} })
+  property bool stateReady: false
+  property string savedText: ""
+  property var expanded: ({})
+  property real now: Date.now() / 1000
+
+  readonly property var groups: Model.groups(Model.visible(state.kept))
+
+  Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
+  readonly property var locale: Qt.locale(Commons.I18n.formatLocale)
+
+  function open() {
+    if (root.opened) return
+    root.refresh()
+    root.now = Date.now() / 1000
+    root.expanded = ({})
+    root.closing = false
+    root.opened = true
+  }
+
+  function close() {
+    if (!root.opened) return
+    root.opened = false
+    root.closing = true
+    closeTimer.restart()
+  }
+
+  function toggle() {
+    if (root.opened) root.close()
+    else root.open()
+  }
+
+  function refresh() {
+    if (!root.stateReady) return
+    var next = Model.merge(root.state, Model.parseRows(liveFile.text()), Model.parseRows(historyFile.text()))
+    root.save(next)
+  }
+
+  function save(next) {
+    var text = JSON.stringify({ version: 1, kept: next.kept, cleared: next.cleared }) + "\n"
+    root.state = next
+    if (text === root.savedText) return
+    root.savedText = text
+    stateFile.setText(text)
+  }
+
+  function clearKeys(keys) {
+    root.save(Model.clear(root.state, keys, Date.now() / 1000))
+  }
+
+  function clearGroup(group) {
+    root.clearKeys(group.rows.map(function (r) { return r.key }))
+    root.setExpanded(group.id, false)
+  }
+
+  function setExpanded(id, on) {
+    var next = {}
+    for (var k in root.expanded) next[k] = root.expanded[k]
+    if (on) next[id] = true
+    else delete next[id]
+    root.expanded = next
+  }
+
+  function timeText(ts) {
+    var t = Model.relativeTime(ts, root.now, new Date(root.now * 1000))
+    switch (t.kind) {
+    case "now": return strings.t("now")
+    case "minutes": return strings.t("minutes").arg(Commons.I18n.formatNumber(t.value))
+    case "hours": return strings.t("hours").arg(Commons.I18n.formatNumber(t.value))
+    case "yesterday": return strings.t("yesterday")
+    case "weekday": return root.locale.dayName(t.value, Locale.LongFormat)
+    default: return new Date(t.value * 1000).toLocaleDateString(root.locale, Locale.ShortFormat)
+    }
+  }
+
+  function windows() {
+    var out = []
+    var list = Hyprland.toplevels.values
+    for (var i = 0; i < list.length; i++) {
+      var ipc = list[i].lastIpcObject || {}
+      out.push({
+        address: String(ipc.address || list[i].address || ""),
+        pid: Number(ipc.pid || 0),
+        wmClass: String(ipc["class"] || ""),
+        focusOrder: ipc.focusHistoryID !== undefined ? Number(ipc.focusHistoryID) : 9999
+      })
+    }
+    return out
+  }
+
+  function activate(row) {
+    var action = Model.clickAction(row, root.windows())
+    switch (action.kind) {
+    case "exec": Quickshell.execDetached(action.argv); break
+    case "open": Quickshell.execDetached(["xdg-open", action.path]); break
+    case "focus":
+      var address = String(action.address)
+      if (/^(0x)?[0-9a-f]+$/i.test(address)) {
+        if (address.indexOf("0x") !== 0) address = "0x" + address
+        Quickshell.execDetached(["hyprctl", "dispatch", "hl.dsp.focus({ window = \"address:" + address + "\" })"])
+      }
+      break
+    case "url": Qt.openUrlExternally(action.url); break
+    case "app": Quickshell.execDetached(["omarchy-hyprland-focus-app", action.app]); break
+    }
+    root.clearKeys([row.key])
+    root.close()
+  }
+
+  // The notifications' text is private: the folder is the user's alone, and
+  // each save (a new file, written atomically) is made 600 like Omarchy's.
+  Component.onCompleted: Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && chmod 700 "$1"', "sh", root.stateDir])
+
+  FileView {
+    id: historyFile
+    path: root.omarchyDir + "/history.json"
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+    onLoaded: root.refresh()
+  }
+
+  FileView {
+    id: liveFile
+    path: root.omarchyDir + "/live.json"
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+    onLoaded: root.refresh()
+  }
+
+  FileView {
+    id: stateFile
+    path: root.statePath
+    printErrors: false
+    atomicWrites: true
+    onSaved: Quickshell.execDetached(["chmod", "600", root.statePath])
+    onLoaded: {
+      root.savedText = text()
+      root.state = Model.parseState(text())
+      root.stateReady = true
+      root.refresh()
+    }
+    onLoadFailed: {
+      root.stateReady = true
+      root.refresh()
+    }
+  }
+
+  Timer {
+    id: closeTimer
+    interval: 260
+    onTriggered: root.closing = false
+  }
+
+  // The ages on the cards move on while the panel is open.
+  Timer {
+    interval: 30000
+    repeat: true
+    running: root.opened
+    onTriggered: root.now = Date.now() / 1000
+  }
+
+  Connections {
+    target: Hyprland
+    function onRawEvent(event) {
+      if (event && String(event.name) === "fullscreen" && String(event.data) === "1") root.close()
+    }
+  }
+
+  ShellIpc {
+    target: "zml.notification-center"
+
+    function toggle(): void { root.toggle() }
+    function open(): void { root.open() }
+    function close(): void { root.close() }
+  }
+
+  OverlayWindow {
+    id: panel
+    shown: root.opened || root.closing
+    WlrLayershell.namespace: "zml-notification-center"
+
+    readonly property real barHeight: {
+      var ipc = panel.targetMonitor ? panel.targetMonitor.lastIpcObject : null
+      var reserved = ipc && ipc.reserved ? Number(ipc.reserved[1]) : 0
+      return reserved > 0 ? reserved : 28
+    }
+
+    // Anywhere off the cards closes it.
+    MouseArea {
+      anchors.fill: parent
+      acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+      onPressed: root.close()
+    }
+
+    Item {
+      id: keys
+      focus: true
+      Keys.onEscapePressed: root.close()
+    }
+    onShownChanged: if (shown) Qt.callLater(function () { keys.forceActiveFocus() })
+
+    Flickable {
+      id: flick
+      width: 356
+      anchors.top: parent.top
+      anchors.topMargin: panel.barHeight + 8
+      anchors.bottom: parent.bottom
+      anchors.bottomMargin: 8
+      x: parent.width - width - 10 + (root.opened ? 0 : width + 20)
+      opacity: root.opened ? 1 : 0
+      contentHeight: column.implicitHeight + 16
+      clip: false
+      boundsBehavior: Flickable.StopAtBounds
+      interactive: contentHeight > height
+
+      Behavior on x { NumberAnimation { duration: 250; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.22, 1, 0.36, 1, 1, 1] } }
+      Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+
+      Column {
+        id: column
+        width: flick.width
+        y: 8
+        spacing: 10
+
+        Card {
+          width: column.width
+          visible: root.groups.length === 0
+          closable: false
+          row: ({ summary: strings.t("empty"), app: "" })
+          height: visible ? 44 : 0
+        }
+
+        Repeater {
+          model: root.groups
+
+          delegate: Column {
+            id: groupItem
+            required property var modelData
+            readonly property bool many: modelData.rows.length > 1
+            readonly property bool open: many && root.expanded[modelData.id] === true
+            width: column.width
+            spacing: 8
+
+            // Expanded group header: the app's name, Show less, and a × for the group.
+            Item {
+              visible: groupItem.open
+              width: parent.width
+              height: visible ? 26 : 0
+
+              Text {
+                anchors.left: parent.left
+                anchors.leftMargin: 6
+                anchors.verticalCenter: parent.verticalCenter
+                text: groupItem.modelData.app
+                color: "white"
+                style: Text.Raised
+                styleColor: Qt.rgba(0, 0, 0, 0.25)
+                font.family: Style.font.menuFamily
+                font.pixelSize: 14
+                font.weight: Font.DemiBold
+              }
+
+              Row {
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 6
+
+                Pill {
+                  label: strings.t("showLess")
+                  onClicked: root.setExpanded(groupItem.modelData.id, false)
+                }
+                Pill {
+                  label: "✕"
+                  round: true
+                  onClicked: root.clearGroup(groupItem.modelData)
+                }
+              }
+            }
+
+            // Collapsed: the newest card, with the others peeking below it.
+            Item {
+              visible: !groupItem.open
+              width: parent.width
+              height: visible ? front.height + (groupItem.many ? 14 : 0) : 0
+
+              Rectangle {
+                visible: groupItem.many && groupItem.modelData.rows.length > 2
+                x: 24; width: parent.width - 48
+                y: front.height - 16; height: 30
+                radius: 16
+                color: Qt.rgba(front.glass.r, front.glass.g, front.glass.b, 0.5)
+                border.width: 0.5
+                border.color: Qt.rgba(0, 0, 0, 0.10)
+              }
+              Rectangle {
+                visible: groupItem.many
+                x: 12; width: parent.width - 24
+                y: front.height - 23; height: 30
+                radius: 16
+                color: Qt.rgba(front.glass.r, front.glass.g, front.glass.b, 0.62)
+                border.width: 0.5
+                border.color: Qt.rgba(0, 0, 0, 0.10)
+              }
+
+              Card {
+                id: front
+                width: parent.width
+                row: groupItem.modelData.rows[0]
+                timeText: root.timeText(row.ts)
+                stacked: groupItem.many
+                onActivated: groupItem.many ? root.setExpanded(groupItem.modelData.id, true) : root.activate(row)
+                onCloseClicked: groupItem.many ? root.clearGroup(groupItem.modelData) : root.clearKeys([row.key])
+              }
+            }
+
+            Repeater {
+              model: groupItem.open ? groupItem.modelData.rows : []
+
+              delegate: Card {
+                required property var modelData
+                width: groupItem.width
+                row: modelData
+                timeText: root.timeText(modelData.ts)
+                onActivated: root.activate(modelData)
+                onCloseClicked: root.clearKeys([modelData.key])
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // A small glass button: "Show less", or a round × for the group.
+  component Pill: Rectangle {
+    id: pill
+    property string label: ""
+    property bool round: false
+    signal clicked()
+    height: 24
+    width: round ? 24 : pillText.implicitWidth + 20
+    radius: 12
+    color: Qt.rgba(Commons.Color.popups.background.r, Commons.Color.popups.background.g,
+                   Commons.Color.popups.background.b, pillHover.hovered ? 0.9 : 0.72)
+    border.width: 0.5
+    border.color: Qt.rgba(0, 0, 0, 0.12)
+
+    Text {
+      id: pillText
+      anchors.centerIn: parent
+      text: pill.label
+      color: Commons.Color.popups.text
+      font.family: Style.font.menuFamily
+      font.pixelSize: pill.round ? 11 : 12
+      font.weight: Font.DemiBold
+    }
+
+    HoverHandler { id: pillHover }
+    MouseArea { anchors.fill: parent; onClicked: pill.clicked() }
+  }
+}
