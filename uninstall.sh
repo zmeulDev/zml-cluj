@@ -142,4 +142,15 @@ fi
 
 say "Restarting the Omarchy shell"
 omarchy restart shell
+# zml.snap's drag sensor lives in Hyprland's Lua. The shell normally removes it
+# as the plugin unloads, but the reload above can put it back first.
+hyprctl eval 'do
+  local prev = _G.__zml_snap_sensor
+  if prev then
+    if prev.timer then pcall(function() prev.timer:set_enabled(false) end) end
+    for _, b in ipairs(prev.binds or {}) do pcall(function() b:unbind() end) end
+    if prev.sub then pcall(function() prev.sub:remove() end) end
+    _G.__zml_snap_sensor = nil
+  end
+end' >/dev/null 2>&1 || true
 say "Done."

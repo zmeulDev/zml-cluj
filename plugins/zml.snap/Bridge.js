@@ -61,6 +61,9 @@ function buildRestoreLua(address, saved, at) {
     lines = [dispatch("window.float({ action = \"off\", " + t + " })")]
   } else {
     lines = resizeMove(t, saved.size || [0, 0], at || saved.at || [0, 0])
+    // A window that was maximized (1) or fullscreen (2) goes back to that.
+    var mode = saved.fullscreen === 1 ? "maximized" : saved.fullscreen === 2 ? "fullscreen" : ""
+    if (mode) lines.push(dispatch("window.fullscreen({ mode = \"" + mode + "\", action = \"set\", " + t + " })"))
   }
   lines.push(dispatch("focus({ " + t + " })"))
   return lines.join("; ")
@@ -102,7 +105,8 @@ function unsensorLua(id) {
 // it reports where, as custom events:
 //   zml_snap:edge:<addr>:<monitor>:<x>:<y>:<alt 0|1>  (local logical pixels)
 //   zml_snap:away:<addr>
-//   zml_snap:release:<addr>:<dragged 0|1>:<x>:<y>  (where the window was before)
+//   zml_snap:release:<addr>:<dragged 0|1>:<x>:<y>:<w>:<h>  (where and how big
+//   the window was before; Hyprland shrinks one dragged past the screen's edge)
 // The timer runs only while armed: 2 s after a click that isn't a drag, and
 // at most 10 s without movement during one. Which zone that is, and when to
 // show it, is decided in the shell (Zones.classifyPointer).
@@ -135,10 +139,10 @@ function buildSensorLua(opts) {
     "  local function release()",
     "    if not st.held then return end",
     "    if not st.addr then stop(); return end",
-    "    local addr, dragged, sx, sy = st.addr, st.dragging, st.sx, st.sy",
+    "    local addr, dragged, sx, sy, sw, sh = st.addr, st.dragging, st.sx, st.sy, st.sw, st.sh",
     "    st.near = false",
     "    stop()",
-    "    emit('release:' .. addr .. ':' .. (dragged and '1' or '0') .. ':' .. sx .. ':' .. sy)",
+    "    emit('release:' .. addr .. ':' .. (dragged and '1' or '0') .. ':' .. sx .. ':' .. sy .. ':' .. sw .. ':' .. sh)",
     "  end",
     "  local function tick()",
     "    if not st.held then return end",

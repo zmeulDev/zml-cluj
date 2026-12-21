@@ -47,3 +47,14 @@ test("tiling again after a hand resize saves the new size, not the old one", () 
   mem = Memory.remember(mem, "0xa", resized, placed2, { size: [1200, 900] })
   assert.deepEqual(Memory.lookup(mem, "0xa", { size: [1705, 1332] }).saved, resized)
 })
+
+test("a window that could not shrink to its zone (a minimum size) still counts as tiled", () => {
+  let mem = Memory.remember(Memory.empty(), "0xa", saved1, placed1, { size: [800, 600] })
+  mem = Memory.settle(mem, "0xa", [1800, 1332])
+  assert.notEqual(Memory.lookup(mem, "0xa", { size: [1800, 1332] }), null)
+  assert.equal(Memory.lookup(mem, "0xa", { size: [1705, 1332] }), null)
+})
+
+test("settle ignores a window it does not remember", () => {
+  assert.deepEqual(Memory.settle(Memory.empty(), "0xb", [1, 2]), {})
+})

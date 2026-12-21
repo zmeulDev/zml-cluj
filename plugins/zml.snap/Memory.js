@@ -25,14 +25,26 @@ function remember(mem, address, saved, placed, client) {
 }
 
 // The entry for a window, or null when there is none or the window no longer
-// has the size it was given (it was resized by hand).
+// has the size it was given (it was resized by hand). The size it was given is
+// the one Hyprland settled on (settle), which is larger than the zone for an
+// app that has a minimum size.
 function lookup(mem, address, client) {
   var entry = mem ? mem[address] : null
   if (!entry) return null
   var size = client && Array.isArray(client.size) ? client.size : null
   if (!size) return null
-  if (Math.abs(size[0] - entry.placed.width) > 2 || Math.abs(size[1] - entry.placed.height) > 2) return null
+  var given = entry.actual || [entry.placed.width, entry.placed.height]
+  if (Math.abs(size[0] - given[0]) > 2 || Math.abs(size[1] - given[1]) > 2) return null
   return entry
+}
+
+// Records the size the window actually took in its zone.
+function settle(mem, address, size) {
+  var entry = mem ? mem[address] : null
+  if (!entry) return mem || {}
+  var next = copy(mem)
+  next[address] = { saved: entry.saved, placed: entry.placed, actual: size }
+  return next
 }
 
 function forget(mem, address) {

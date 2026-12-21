@@ -109,3 +109,16 @@ test("windowRect leaves room above the window for its titlebar", () => {
   assert.deepEqual(Zones.windowRect({ x: 10, y: 38, width: 1705, height: 1332 }, 30), { x: 10, y: 68, width: 1705, height: 1302 })
   assert.deepEqual(Zones.windowRect({ x: 10, y: 38, width: 1705, height: 1332 }, 0), { x: 10, y: 38, width: 1705, height: 1332 })
 })
+
+test("hasTitlebar: the webcam overlay and Hermes HUD never get one", () => {
+  assert.equal(Zones.hasTitlebar({ class: "WebcamOverlay-small", tags: ["omarchy-titlebar*"] }), false)
+  assert.equal(Zones.hasTitlebar({ class: "Hermes", title: "Hermes HUD", tags: ["omarchy-titlebar*"] }), false)
+  assert.equal(Zones.hasTitlebar({ class: "Hermes", title: "Hermes", tags: ["omarchy-titlebar*"] }), true)
+})
+
+test("clampRect keeps a restored window on screen", () => {
+  const a = { x: 10, y: 38, width: 3420, height: 1332 }
+  assert.deepEqual(Zones.clampRect({ x: 3000, y: 1200, width: 1100, height: 760 }, a), { x: 2330, y: 610, width: 1100, height: 760 })
+  assert.deepEqual(Zones.clampRect({ x: -500, y: 0, width: 1100, height: 760 }, a), { x: 10, y: 38, width: 1100, height: 760 })
+  assert.deepEqual(Zones.clampRect({ x: 100, y: 100, width: 5000, height: 760 }, a), { x: 10, y: 100, width: 5000, height: 760 })
+})

@@ -87,7 +87,7 @@ test("sensor ids cannot carry Lua", () => {
 })
 
 test("the release event carries where the window was before the drag", () => {
-  assert.ok(Bridge.buildSensorLua({}).includes("emit('release:' .. addr .. ':' .. (dragged and '1' or '0') .. ':' .. sx .. ':' .. sy)"))
+  assert.ok(Bridge.buildSensorLua({}).includes("emit('release:' .. addr .. ':' .. (dragged and '1' or '0') .. ':' .. sx .. ':' .. sy .. "))
 })
 
 test("the sensor stops by itself when nothing moves for 10 seconds (a lost button release)", () => {
@@ -108,4 +108,25 @@ test("an armed sensor that sees no drag stops after 2 seconds", () => {
 
 test("removing the sensor also drops its window.active subscription", () => {
   assert.ok(Bridge.buildUnsensorLua("").includes("prev.sub:remove()"))
+})
+
+test("buildRestoreLua maximizes again a window that was maximized", () => {
+  const lua = Bridge.buildRestoreLua("0xabc", { tiled: false, at: [0, 0], size: [3420, 1332], fullscreen: 1 })
+  assert.ok(lua.includes('fullscreen({ mode = "maximized", action = "set", window = "address:0xabc" })'))
+  const full = Bridge.buildRestoreLua("0xabc", { tiled: false, at: [0, 0], size: [3440, 1440], fullscreen: 2 })
+  assert.ok(full.includes('fullscreen({ mode = "fullscreen", action = "set", window = "address:0xabc" })'))
+  assert.ok(!Bridge.buildRestoreLua("0xabc", { tiled: false, at: [0, 0], size: [1, 1] }).includes('action = "set"'))
+})
+
+test("the release event also carries the size before the drag", () => {
+  assert.ok(Bridge.buildSensorLua({}).includes("':' .. sx .. ':' .. sy .. ':' .. sw .. ':' .. sh)"))
+})
+
+test("uninstall.sh removes the sensor from Hyprland after the shell restarts", async () => {
+  const fs = await import("node:fs")
+  const script = fs.readFileSync(new URL("../../../uninstall.sh", import.meta.url), "utf8")
+  const restart = script.indexOf("omarchy restart shell")
+  const removal = script.indexOf("_G.__zml_snap_sensor = nil")
+  assert.ok(restart > 0 && removal > restart, "sensor removal must come after the shell restart")
+  assert.ok(script.includes("prev.sub:remove()"))
 })

@@ -29,6 +29,11 @@ Item {
 
   property var memory: Memory.empty()
   property var _pending: []
+  // Callbacks asked for while a read was already running: they wait for the
+  // next read, which starts after it, so they never act on older state.
+  property var _next: []
+  // Windows just placed, whose actual size is read back (settle).
+  property var _toSettle: []
 
   // Drag to edges: the zone under the pointer while a window is dragged near
   // an edge, and the outline once it has rested there (DragPreview.qml).
@@ -78,12 +83,24 @@ Item {
         for (var i = 0; i < callbacks.length; i++) callbacks[i]()
       }
     }
+    // The next read, for what was asked while this one ran, starts once this
+    // process is gone (setting running before that does nothing).
+    onExited: {
+      if (root._next.length === 0) return
+      root._pending = root._next
+      root._next = []
+      snapshot.running = true
+    }
   }
 
   // Runs `then` once Hyprland's state has been read again.
   function refresh(then) {
-    root._pending = root._pending.concat([then])
-    if (!snapshot.running) snapshot.running = true
+    if (snapshot.running) {
+      root._next = root._next.concat([then])
+    } else {
+      root._pending = root._pending.concat([then])
+      snapshot.running = true
+    }
   }
 
   function run(lua) {
@@ -123,21 +140,43 @@ Item {
   }
 
   // Remembers the window and returns the Lua that places it ("" when it
-  // can't be: gone, minimized, hidden). `savedAt` is where it was before a
-  // drag, which is where Return to Previous Size puts it back. Needs a fresh
-  // snapshot.
-  function place(address, zoneId, savedAt) {
+  // can't be: gone, minimized, hidden). `before` ({at, size}) is the window
+  // before a drag, which is what Return to Previous Size gives back. Needs a
+  // fresh snapshot.
+  function place(address, zoneId, before) {
     var client = clientFor(address)
     if (!Zones.isUsable(client)) return ""
     var rect = rectFor(client, zoneId)
     if (!rect) return ""
-    var saved = { tiled: !client.floating, at: savedAt || client.at, size: client.size }
+    var saved = {
+      tiled: !client.floating,
+      at: before && before.at ? before.at : client.at,
+      size: before && before.size ? before.size : client.size,
+      fullscreen: Number(client.fullscreen) || 0
+    }
     root.memory = Memory.remember(root.memory, client.address, saved, rect, client)
+    root._toSettle = root._toSettle.concat([client.address])
+    settleDelay.restart()
     return Bridge.buildPlaceLua(client.address, rect)
   }
 
-  function tileWindow(address, zoneId, savedAt) {
-    refresh(function() { root.run(root.place(address || root.activeAddress, zoneId, savedAt)) })
+  // Shortly after placing, reads back the size each window took: an app with a
+  // minimum size stays larger than its zone, and still counts as tiled.
+  Timer {
+    id: settleDelay
+    interval: 400
+    onTriggered: root.refresh(function() {
+      var list = root._toSettle
+      root._toSettle = []
+      for (var i = 0; i < list.length; i++) {
+        var client = root.clientFor(list[i])
+        if (client) root.memory = Memory.settle(root.memory, client.address, client.size)
+      }
+    })
+  }
+
+  function tileWindow(address, zoneId, before) {
+    refresh(function() { root.run(root.place(address || root.activeAddress, zoneId, before)) })
   }
 
   // The active window goes in the first zone, the ones used before it in the
@@ -155,14 +194,22 @@ Item {
     })
   }
 
-  // Back to the size before the first tile; `at` keeps it where a drag left it.
-  // Needs a fresh snapshot.
+  // Back to the size before the first tile; `at` keeps it where a drag left
+  // it. Kept on screen. Needs a fresh snapshot.
   function restoreNow(address, at) {
     var client = clientFor(address)
     if (!Zones.isUsable(client)) return
     var entry = Memory.lookup(root.memory, client.address, client)
     root.memory = Memory.forget(root.memory, client.address)
-    if (entry) run(Bridge.buildRestoreLua(client.address, entry.saved, at))
+    if (!entry) return
+    var where = at || entry.saved.at
+    var mon = monitorFor(client)
+    if (!entry.saved.tiled && mon && where && entry.saved.size) {
+      var area = Zones.windowRect(Zones.usableArea(mon, root.dockHeight, root.gapsOut), titlebarFor(client))
+      var rect = Zones.clampRect({ x: where[0], y: where[1], width: entry.saved.size[0], height: entry.saved.size[1] }, area)
+      where = [rect.x, rect.y]
+    }
+    run(Bridge.buildRestoreLua(client.address, entry.saved, where))
   }
 
   function restoreWindow(address, at) {
@@ -199,18 +246,24 @@ Item {
   }
 
   // Opens the Window menu for the focused window, under the bar at `x` on that
-  // monitor (local to it). With no window focused there is nothing to open.
+  // monitor (local to it), straight away from what is already known (the
+  // focused window follows Hyprland's events); Return to Previous Size is
+  // brought up to date once Hyprland's state has been read again.
   function openWindowMenu(x, monitorName) {
+    var address = root.activeAddress
+    var mon = monitorNamed(monitorName)
+    if (!mon) {
+      for (var i = 0; i < root.monitors.length; i++) if (root.monitors[i].focused) mon = root.monitors[i]
+    }
+    if (!address || !mon || !menuLoader.item) {
+      if (root.monitors.length === 0) refresh(function() { root.openWindowMenu(x, monitorName) })
+      return
+    }
+    var reserved = Array.isArray(mon.reserved) ? Number(mon.reserved[1]) || 0 : 0
+    menuLoader.item.openFor(address, String(mon.name), isFinite(x) ? x : 0, reserved, root.canRestore(address))
     refresh(function() {
-      var client = root.clientFor(root.activeAddress)
-      if (!client || !menuLoader.item) return
-      var mon = monitorNamed(monitorName)
-      if (!mon) {
-        for (var i = 0; i < root.monitors.length; i++) if (root.monitors[i].focused) mon = root.monitors[i]
-      }
-      if (!mon) return
-      var reserved = Array.isArray(mon.reserved) ? Number(mon.reserved[1]) || 0 : 0
-      menuLoader.item.openFor(client.address, String(mon.name), isFinite(x) ? x : 0, reserved, root.canRestore(client.address))
+      var menu = menuLoader.item
+      if (menu && menu.opened && menu.address === address) menu.restoreEnabled = root.canRestore(address)
     })
   }
 
@@ -312,8 +365,10 @@ Item {
     } else if (parts[0] === "away") {
       clearDrag()
     } else if (parts[0] === "release") {
-      var x = Number(parts[3]), y = Number(parts[4])
-      onRelease(address, parts[2] === "1", parts.length >= 5 && isFinite(x) && isFinite(y) ? [x, y] : null)
+      var x = Number(parts[3]), y = Number(parts[4]), w = Number(parts[5]), h = Number(parts[6])
+      var before = parts.length >= 5 && isFinite(x) && isFinite(y) ? { at: [x, y] } : null
+      if (before && parts.length >= 7 && w > 0 && h > 0) before.size = [w, h]
+      onRelease(address, parts[2] === "1", before)
     }
   }
 
@@ -328,7 +383,9 @@ Item {
     function onRawEvent(event) {
       if (!event) return
       var data = String(event.data || "")
-      if (event.name === "closewindow") {
+      if (event.name === "activewindowv2") {
+        root.activeAddress = Bridge.normalizeAddress(data)
+      } else if (event.name === "closewindow") {
         root.memory = Memory.forget(root.memory, Bridge.normalizeAddress(data))
       } else if (event.name === "custom" && data.indexOf("zml_snap:") === 0) {
         root.onSensor(data.slice("zml_snap:".length))

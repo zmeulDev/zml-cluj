@@ -148,7 +148,14 @@ function arrangeTargets(clients, activeAddress, count) {
 var SELF_FRAMED_RE = /^((google-)?[cC]hrom(e|ium)|[bB]rave-(browser|origin)|[mM]icrosoft-edge|Vivaldi-stable|helium)$/
 
 // Whether Omarchy's titlebar sits above this window.
+// Windows Omarchy never gives a titlebar (its hyprbars:no_bar rules in
+// workspace-modes.lua). A Chromium browser set to use the system title bar
+// does get one, but nothing in Hyprland's window list says so.
+var NO_BAR_CLASS_RE = /^WebcamOverlay-(small|medium|large)$/
+
 function hasTitlebar(client) {
+  if (client && NO_BAR_CLASS_RE.test(String(client.class || ""))) return false
+  if (client && String(client.class) === "Hermes" && String(client.title) === "Hermes HUD") return false
   var tags = client && Array.isArray(client.tags) ? client.tags : []
   var tagged = false
   for (var i = 0; i < tags.length; i++) {
@@ -157,6 +164,14 @@ function hasTitlebar(client) {
     if (tag.indexOf("omarchy-titlebar") === 0) tagged = true
   }
   return tagged && !SELF_FRAMED_RE.test(String(client.class || ""))
+}
+
+// A rect moved, not resized, so it stays inside the area (to the left or top
+// edge when it is larger than the area).
+function clampRect(rect, area) {
+  var x = Math.max(area.x, Math.min(rect.x, area.x + area.width - rect.width))
+  var y = Math.max(area.y, Math.min(rect.y, area.y + area.height - rect.height))
+  return { x: x, y: y, width: rect.width, height: rect.height }
 }
 
 // The window's own rect inside a zone: the titlebar is drawn above the
