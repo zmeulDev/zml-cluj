@@ -16,6 +16,10 @@ Tested on Omarchy 4.6.0.
 |---|
 | ![Desktop menu](screenshots/desktop-menu.png) |
 
+**Window tiling:** a window tiled to the left half, and a second one dragged to the bottom-right corner, where the outline shows the quarter it will fill.
+
+![Window tiling: a window on the left half, another dragged to the bottom-right corner with its outline](screenshots/tiling.jpg)
+
 More: [app switcher over the full desktop](screenshots/app-switcher.jpg), [desktop menu over the full desktop](screenshots/desktop-menu.jpg).
 
 | Glass Coast palette | Clean Slate palette |

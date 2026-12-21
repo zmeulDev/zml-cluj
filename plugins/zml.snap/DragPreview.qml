@@ -36,13 +36,13 @@ PanelWindow {
 
   Rectangle {
     id: outline
-    readonly property color accent: Commons.Color.menu.selectedBackground
+    readonly property color accent: Commons.Color.accent
     x: win.last ? win.last.x : 0
     y: win.last ? win.last.y : 0
     width: win.last ? win.last.width : 0
     height: win.last ? win.last.height : 0
     radius: Style.cornerRadius
-    color: Qt.rgba(accent.r, accent.g, accent.b, 0.12)
+    color: Qt.rgba(accent.r, accent.g, accent.b, 0.18)
     border.width: 2
     border.color: Qt.rgba(accent.r, accent.g, accent.b, 0.85)
     opacity: win.shown ? 1 : 0
