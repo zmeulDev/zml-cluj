@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "zml.frame",
+  "name": "Screen corners",
+  "version": "1.0.0",
+  "author": "zml",
+  "description": "Rounded top screen corners, like a MacBook display and the macOS menu bar",
+  "kinds": [
+    "service"
+  ],
+  "entryPoints": {
+    "service": "Frame.qml"
+  }
+}
