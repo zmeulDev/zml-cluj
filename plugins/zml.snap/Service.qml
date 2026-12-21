@@ -184,8 +184,35 @@ Item {
     })
   }
 
+  // What a Window menu item does, on the window it was opened for.
+  function perform(action, arg, address) {
+    if (action === "tile") tileWindow(address, arg)
+    else if (action === "arrange") arrangeFrom(address, arg)
+    else if (action === "restore") restoreWindow(address, null)
+    else if (action === "minimize") minimizeWindow(address)
+    else if (action === "close") closeWindow(address)
+  }
+
+  // Opens the Window menu for the focused window, under the bar at `x` on that
+  // monitor (local to it). With no window focused there is nothing to open.
   function openWindowMenu(x, monitorName) {
-    // Task 5.
+    refresh(function() {
+      var client = root.clientFor(root.activeAddress)
+      if (!client || !menuLoader.item) return
+      var mon = monitorNamed(monitorName)
+      if (!mon) {
+        for (var i = 0; i < root.monitors.length; i++) if (root.monitors[i].focused) mon = root.monitors[i]
+      }
+      if (!mon) return
+      var reserved = Array.isArray(mon.reserved) ? Number(mon.reserved[1]) || 0 : 0
+      menuLoader.item.openFor(client.address, String(mon.name), isFinite(x) ? x : 0, reserved, root.canRestore(client.address))
+    })
+  }
+
+  Loader {
+    id: menuLoader
+    source: Qt.resolvedUrl("WindowMenu.qml")
+    onLoaded: item.service = root
   }
 
   function monitorNamed(name) {

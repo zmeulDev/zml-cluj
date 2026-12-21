@@ -1,0 +1,20 @@
+{
+  "minimize": "Minimizează",
+  "fill": "Umple",
+  "center": "Centrează",
+  "moveResize": "Mută și redimensionează",
+  "closeWindow": "Închide fereastra",
+  "left": "Stânga",
+  "right": "Dreapta",
+  "top": "Sus",
+  "bottom": "Jos",
+  "topLeft": "Stânga sus",
+  "topRight": "Dreapta sus",
+  "bottomLeft": "Stânga jos",
+  "bottomRight": "Dreapta jos",
+  "leftRight": "Stânga și dreapta",
+  "rightLeft": "Dreapta și stânga",
+  "topBottom": "Sus și jos",
+  "quarters": "Sferturi",
+  "restore": "Revino la mărimea anterioară"
+}

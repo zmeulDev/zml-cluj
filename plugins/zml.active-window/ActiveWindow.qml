@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import qs.Commons
 import qs.Commons as Commons
@@ -55,6 +56,26 @@ BarWidget {
     }
   }
 
+  // A left click opens the macOS Window menu of zml.snap under the name. If
+  // zml.snap isn't there (omarchy-shell exits non-zero), the click brings the
+  // window forward, as it did before.
+  Process {
+    id: windowMenu
+    property var target: null
+    onExited: function(exitCode) {
+      if (exitCode !== 0 && target) target.activate()
+    }
+  }
+
+  function openWindowMenu() {
+    var win = root.QsWindow.window
+    var screenName = win && win.screen ? String(win.screen.name || "") : ""
+    var x = Math.round(root.mapToItem(null, 0, 0).x)
+    windowMenu.target = root.toplevel
+    windowMenu.command = ["omarchy-shell", "zml.snap", "windowMenu", String(x), screenName]
+    windowMenu.running = true
+  }
+
   MouseArea {
     id: mouseArea
     anchors.fill: parent
@@ -69,7 +90,7 @@ BarWidget {
       } else if (mouse.button === Qt.RightButton) {
         root.toplevel.close()
       } else {
-        root.toplevel.activate()
+        root.openWindowMenu()
       }
     }
     onEntered: if (root.bar) root.bar.showTooltip(root, root.windowTitle || root.title)

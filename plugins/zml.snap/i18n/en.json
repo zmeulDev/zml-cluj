@@ -1,0 +1,20 @@
+{
+  "minimize": "Minimize",
+  "fill": "Fill",
+  "center": "Center",
+  "moveResize": "Move & Resize",
+  "closeWindow": "Close Window",
+  "left": "Left",
+  "right": "Right",
+  "top": "Top",
+  "bottom": "Bottom",
+  "topLeft": "Top Left",
+  "topRight": "Top Right",
+  "bottomLeft": "Bottom Left",
+  "bottomRight": "Bottom Right",
+  "leftRight": "Left & Right",
+  "rightLeft": "Right & Left",
+  "topBottom": "Top & Bottom",
+  "quarters": "Quarters",
+  "restore": "Return to Previous Size"
+}
