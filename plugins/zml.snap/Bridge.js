@@ -71,10 +71,123 @@ function buildCloseLua(address) {
   return t ? dispatch("window.close({ " + t + " })") : ""
 }
 
-function buildSensorLua(opts) {
-  return ""
+function cleanId(id) {
+  return String(id === undefined || id === null ? "" : id).replace(/[^A-Za-z0-9_-]/g, "")
 }
 
-function buildUnsensorLua() {
-  return ""
+// Lua that removes the sensor: any sensor, or with `id` only the one that
+// instance installed (on a reload the new copy installs before the old one
+// is gone).
+function unsensorLua(id) {
+  var clean = cleanId(id)
+  return [
+    "do",
+    "  local prev = _G.__zml_snap_sensor",
+    "  if prev" + (clean ? " and prev.id == '" + clean + "'" : "") + " then",
+    "    if prev.timer then pcall(function() prev.timer:set_enabled(false) end) end",
+    "    for _, b in ipairs(prev.binds or {}) do pcall(function() b:unbind() end) end",
+    "    _G.__zml_snap_sensor = nil",
+    "  end",
+    "end"
+  ].join("\n")
+}
+
+// A drag sensor inside Hyprland. While the left button is held on a floating
+// window it watches the pointer, and only when the window is being dragged
+// near a monitor edge does it report where, as custom events:
+//   zml_snap:press:<addr>
+//   zml_snap:edge:<addr>:<monitor>:<x>:<y>:<alt 0|1>  (local logical pixels)
+//   zml_snap:away:<addr>
+//   zml_snap:release:<addr>:<dragged 0|1>
+// The timer runs only while the button is held. Which zone that is, and when
+// to show it, is decided in the shell (Zones.classifyPointer).
+function buildSensorLua(opts) {
+  var o = opts || {}
+  var edge = Math.max(4, Math.min(64, int(o.edge !== undefined ? o.edge : 18)))
+  return [
+    unsensorLua(""),
+    "do",
+    "  local EDGE = " + edge,
+    "  local st = { id = '" + cleanId(o.id) + "', held = false, dragging = false, addr = nil, sx = 0, sy = 0, sw = 0, sh = 0, near = false, lx = -100, ly = -100, alt = false, sentAlt = false, binds = {} }",
+    "  local function emit(msg) hl.dispatch(hl.dsp.event('zml_snap:' .. msg)) end",
+    "  local function baseline(w)",
+    "    st.addr = w.address; st.sx = w.at.x; st.sy = w.at.y; st.sw = w.size.x; st.sh = w.size.y",
+    "    st.dragging = false; st.near = false",
+    "  end",
+    "  local function stop()",
+    "    st.held = false",
+    "    if st.timer then st.timer:set_enabled(false) end",
+    "  end",
+    "  local function tick()",
+    "    if not st.held then return end",
+    "    local w = hl.get_active_window()",
+    "    if not w or not w.at or not w.size or not w.floating or (w.fullscreen and w.fullscreen ~= 0) then",
+    "      if st.near and st.addr then emit('away:' .. st.addr) end",
+    "      st.near = false",
+    "      return",
+    "    end",
+    "    if w.address ~= st.addr then",
+    "      if st.dragging then stop(); return end",
+    "      baseline(w)",
+    "      return",
+    "    end",
+    "    if math.abs(w.size.x - st.sw) > 2 or math.abs(w.size.y - st.sh) > 2 then",
+    "      if st.near then emit('away:' .. st.addr) end",
+    "      st.near = false; st.dragging = false",
+    "      stop()",
+    "      return",
+    "    end",
+    "    if not st.dragging then",
+    "      if math.abs(w.at.x - st.sx) < 6 and math.abs(w.at.y - st.sy) < 6 then return end",
+    "      st.dragging = true",
+    "    end",
+    "    local cur = hl.get_cursor_pos()",
+    "    local mon = hl.get_monitor_at_cursor()",
+    "    if not cur or not mon then return end",
+    "    local scale = tonumber(mon.scale) or 1",
+    "    if scale <= 0 then scale = 1 end",
+    "    local mw = math.floor((tonumber(mon.width) or 0) / scale)",
+    "    local mh = math.floor((tonumber(mon.height) or 0) / scale)",
+    "    if (tonumber(mon.transform) or 0) % 2 == 1 then mw, mh = mh, mw end",
+    "    local lx = math.floor(cur.x - (tonumber(mon.x) or 0))",
+    "    local ly = math.floor(cur.y - (tonumber(mon.y) or 0))",
+    "    local near = lx <= EDGE or ly <= EDGE or lx >= mw - 1 - EDGE or ly >= mh - 1 - EDGE",
+    "    if near then",
+    "      if not st.near or math.abs(lx - st.lx) >= 4 or math.abs(ly - st.ly) >= 4 or st.alt ~= st.sentAlt then",
+    "        st.near = true; st.lx = lx; st.ly = ly; st.sentAlt = st.alt",
+    "        emit('edge:' .. st.addr .. ':' .. tostring(mon.name) .. ':' .. lx .. ':' .. ly .. ':' .. (st.alt and '1' or '0'))",
+    "      end",
+    "    elseif st.near then",
+    "      st.near = false",
+    "      emit('away:' .. st.addr)",
+    "    end",
+    "  end",
+    "  st.timer = hl.timer(tick, { timeout = 33, type = 'repeat' })",
+    "  st.timer:set_enabled(false)",
+    "  local flags = { non_consuming = true, transparent = true, ignore_mods = true }",
+    "  local release = { release = true, non_consuming = true, transparent = true, ignore_mods = true }",
+    "  table.insert(st.binds, hl.bind('mouse:272', function()",
+    "    st.held = true; st.addr = nil; st.dragging = false; st.near = false; st.lx = -100; st.ly = -100",
+    "    local w = hl.get_active_window()",
+    "    if w and w.at and w.size then baseline(w) end",
+    "    st.timer:set_enabled(true)",
+    "  end, flags))",
+    "  table.insert(st.binds, hl.bind('mouse:272', function()",
+    "    if not st.addr then stop(); return end",
+    "    local addr, dragged = st.addr, st.dragging",
+    "    stop()",
+    "    st.dragging = false; st.near = false",
+    "    emit('release:' .. addr .. ':' .. (dragged and '1' or '0'))",
+    "  end, release))",
+    "  for _, key in ipairs({ 'Alt_L', 'Alt_R' }) do",
+    "    table.insert(st.binds, hl.bind(key, function() st.alt = true end, flags))",
+    "    table.insert(st.binds, hl.bind(key, function() st.alt = false end, release))",
+    "  end",
+    "  _G.__zml_snap_sensor = st",
+    "end"
+  ].join("\n")
+}
+
+function buildUnsensorLua(id) {
+  return unsensorLua(id)
 }

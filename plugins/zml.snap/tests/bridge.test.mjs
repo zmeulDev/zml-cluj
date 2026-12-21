@@ -59,3 +59,29 @@ test("buildCloseLua closes that window", () => {
   assert.ok(Bridge.buildCloseLua("0xabc").includes('close({ window = "address:0xabc" })'))
   assert.equal(Bridge.buildCloseLua("bad addr"), "")
 })
+
+test("buildSensorLua installs a non-consuming drag sensor that reports zml_snap events", () => {
+  const lua = Bridge.buildSensorLua({ edge: 18 })
+  assert.ok(lua.includes("zml_snap:"))
+  assert.ok(lua.includes("non_consuming = true"))
+  assert.ok(lua.includes("__zml_snap_sensor"))
+  assert.ok(lua.includes("local EDGE = 18"))
+})
+
+test("buildSensorLua keeps the edge band within sane limits", () => {
+  assert.ok(Bridge.buildSensorLua({ edge: 9999 }).includes("local EDGE = 64"))
+  assert.ok(Bridge.buildSensorLua({}).includes("local EDGE = 18"))
+})
+
+test("buildUnsensorLua removes the sensor", () => {
+  assert.ok(Bridge.buildUnsensorLua().includes("_G.__zml_snap_sensor = nil"))
+})
+
+test("a sensor is removed only by the instance that installed it", () => {
+  assert.ok(Bridge.buildSensorLua({ id: "snap_1" }).includes("id = 'snap_1'"))
+  assert.ok(Bridge.buildUnsensorLua("snap_1").includes("prev.id == 'snap_1'"))
+})
+
+test("sensor ids cannot carry Lua", () => {
+  assert.ok(Bridge.buildSensorLua({ id: "x'; os.exit() --" }).includes("id = 'xosexit--'"))
+})

@@ -30,6 +30,11 @@ Item {
   property var memory: Memory.empty()
   property var _pending: []
 
+  // Drag to edges: the zone under the pointer while a window is dragged near
+  // an edge, and the outline once it has rested there (DragPreview.qml).
+  property var _candidate: null
+  property var dragPreview: null
+
   // The dock's height at the bottom of the screen, as Omarchy's DockWindow.qml
   // draws it: gap + icon + inset on both sides. 0 when it hides or sits elsewhere.
   readonly property int dockHeight: String(dockConfig.visibility || "") === "always" && String(dockConfig.position || "bottom") === "bottom"
@@ -183,14 +188,137 @@ Item {
     // Task 5.
   }
 
+  function monitorNamed(name) {
+    for (var i = 0; i < root.monitors.length; i++) {
+      if (String(root.monitors[i].name) === name) return root.monitors[i]
+    }
+    return null
+  }
+
+  // The outline for a zone: the zone itself (titlebar included), local to its
+  // monitor, which is where DragPreview draws it.
+  function previewFor(candidate) {
+    var mon = monitorNamed(candidate.monitorName)
+    if (!mon) return null
+    var area = Zones.usableArea(mon, root.dockHeight, root.gapsOut)
+    var zone = Zones.zoneRect(candidate.zoneId, area, root.gapsIn * 2)
+    if (!zone) return null
+    return {
+      address: candidate.address,
+      monitorName: candidate.monitorName,
+      zoneId: candidate.zoneId,
+      x: zone.x - mon.x, y: zone.y - mon.y, width: zone.width, height: zone.height
+    }
+  }
+
+  function showCandidate() {
+    if (root._candidate) root.dragPreview = previewFor(root._candidate)
+  }
+
+  function clearDrag() {
+    restDelay.stop()
+    root._candidate = null
+    root.dragPreview = null
+  }
+
+  // Like macOS, the outline waits until the pointer rests near the edge, so
+  // a window moved past an edge is left alone; Alt shows it at once. Once it
+  // shows, moving to another zone moves it straight away.
+  Timer {
+    id: restDelay
+    interval: 300
+    onTriggered: root.showCandidate()
+  }
+
+  function onEdge(address, monitorName, lx, ly, alt) {
+    var mon = monitorNamed(monitorName)
+    if (!mon) {
+      refresh(function() {})
+      return
+    }
+    var size = Zones.logicalSize(mon)
+    var zoneId = Zones.classifyPointer(lx, ly, size.width, size.height)
+    if (!zoneId) {
+      clearDrag()
+      return
+    }
+    var old = root._candidate
+    if (old && old.address === address && old.monitorName === monitorName && old.zoneId === zoneId) {
+      if (alt && !root.dragPreview) showCandidate()
+      return
+    }
+    root._candidate = { address: address, monitorName: monitorName, zoneId: zoneId }
+    if (alt || root.dragPreview) {
+      restDelay.stop()
+      showCandidate()
+    } else {
+      restDelay.restart()
+    }
+  }
+
+  function onRelease(address, dragged) {
+    var preview = root.dragPreview
+    clearDrag()
+    if (preview && preview.address === address) {
+      tileWindow(address, preview.zoneId)
+    } else if (dragged) {
+      // A tiled window dragged out of its zone gets its old size back, where
+      // it was dropped.
+      refresh(function() {
+        var client = root.clientFor(address)
+        if (client) root.restoreNow(address, client.at)
+      })
+    }
+  }
+
+  function onSensor(data) {
+    var parts = data.split(":")
+    var address = Bridge.normalizeAddress(parts[1])
+    if (!address) return
+    if (parts[0] === "edge" && parts.length >= 6) {
+      onEdge(address, parts[2], Number(parts[3]), Number(parts[4]), parts[5] === "1")
+    } else if (parts[0] === "away") {
+      clearDrag()
+    } else if (parts[0] === "release") {
+      onRelease(address, parts[2] === "1")
+    }
+  }
+
+  readonly property string sensorId: "snap_" + Date.now() + "_" + Math.floor(Math.random() * 100000)
+
+  function installSensor() {
+    run(Bridge.buildSensorLua({ edge: 18, id: root.sensorId }))
+  }
+
   Connections {
     target: Hyprland
     function onRawEvent(event) {
       if (!event) return
+      var data = String(event.data || "")
       if (event.name === "closewindow") {
-        root.memory = Memory.forget(root.memory, Bridge.normalizeAddress(event.data))
+        root.memory = Memory.forget(root.memory, Bridge.normalizeAddress(data))
+      } else if (event.name === "custom" && data.indexOf("zml_snap:") === 0) {
+        root.onSensor(data.slice("zml_snap:".length))
+      } else if (event.name === "configreloaded") {
+        // A reload clears the Lua state, the sensor with it.
+        root.installSensor()
       }
     }
+  }
+
+  Loader {
+    source: Qt.resolvedUrl("DragPreview.qml")
+    onLoaded: item.service = root
+  }
+
+  Component.onCompleted: {
+    refresh(function() {})
+    installSensor()
+  }
+
+  Component.onDestruction: {
+    restDelay.stop()
+    Quickshell.execDetached(["hyprctl", "eval", Bridge.buildUnsensorLua(root.sensorId)])
   }
 
   ShellIpc {
