@@ -35,6 +35,7 @@ More: [app switcher over the full desktop](screenshots/app-switcher.jpg), [deskt
 | **Desktop menu** | Right-click the desktop for a menu: New Terminal, Open Files, New Browser Window, Change Wallpaper…, Themes…, Take Screenshot…, Omarchy Menu…, About This Computer. In English or Romanian, following Omarchy's language. |
 | **Dock** | Bottom, glassy, always visible. If the dock doesn't come back after the screen turns off (an Omarchy shell glitch when the monitor disconnects while locked), a small guard restarts the shell once you unlock. |
 | **Windows** | Floating by default (like macOS) with rounded corners. |
+| **Window tiling** | Like macOS Sequoia: drag a window to the left or right edge for half the screen, to a corner for a quarter, to the top edge to fill the screen; an outline shows where it goes. Ctrl+Alt shortcuts, and a Window menu when you click the app name in the menu bar. |
 | **Font** | [Inter](https://rsms.me/inter/), the open font closest to macOS's SF Pro, at macOS's 13px: apps, menus, popups, the menu bar app name and the clock. Terminals keep JetBrains Mono. |
 | **Cursor** | [apple_cursor](https://github.com/ful1e5/apple_cursor), an open-source cursor drawn after macOS's, at size 24. |
 | **GTK theme** | [WhiteSur](https://github.com/vinceliuice/WhiteSur-gtk-theme) for GTK windows and dialogs (Open/Save in Chrome, Disks…), light or dark with the Omarchy theme. Qt apps (Folio, Plain…), Flutter apps (LocalSend) and libadwaita apps (Papers) keep their own look. |
@@ -72,6 +73,7 @@ Options:
 | `--no-cursor` | Keep your current cursor. |
 | `--no-gtk` | Keep your current GTK theme. |
 | `--mx-master` | Install Solaar and set up the Logitech MX Master 3S gesture button and gestures (see below). Asks for your password. |
+| `--no-snap` | Leave out window tiling (the `zml.snap` plugin and its Ctrl+Alt shortcuts). |
 
 The installer backs up everything it changes first: `~/.config/omarchy/shell.json`,
 `~/.config/hypr/bindings.lua`, `looknfeel.lua` and `hyprland.lua`, any plugins with the same names, and your theme,
@@ -89,14 +91,14 @@ If you'd rather do it by hand, these are the same steps:
    Convert any PNG to JPEG.
 2. **Icons:** `python3 icons/make_squircle.py` writes the set to `~/.config/omarchy/icons/squircle/`.
 3. **Plugins:** copy `plugins/zml.*` to `~/.config/omarchy/plugins/`, then run
-   `omarchy plugin enable zml.app-switcher`, `omarchy plugin enable zml.dock-dots`
-   and `omarchy plugin enable zml.desktop-menu`.
+   `omarchy plugin enable zml.app-switcher`, `omarchy plugin enable zml.dock-dots`,
+   `omarchy plugin enable zml.desktop-menu` and `omarchy plugin enable zml.snap`.
 4. **Bar:** run `omarchy bar background glassy`. In `~/.config/omarchy/shell.json`, set
    `bar.layout.left` to `omarchy.menu` and `zml.active-window`, empty the three
    center sections, move their widgets to `right`, and put `omarchy.clock` last
    with `"format": "ddd d MMM  HH:mm"`, renamed to `zml.clock`. Remove `omarchy.workspaces`.
 5. **Dock:** `omarchy dock position bottom`, `omarchy dock background glassy`, `omarchy dock visibility always`.
-6. **Keybindings:** copy `hypr/hide-app.sh` to `~/.local/share/zml-cluj/hide-app.sh` (executable), append `hypr/bindings.lua` to `~/.config/hypr/bindings.lua`, then run `hyprctl reload`.
+6. **Keybindings:** copy `hypr/hide-app.sh` to `~/.local/share/zml-cluj/hide-app.sh` (executable), append `hypr/bindings.lua` and `hypr/snap-bindings.lua` to `~/.config/hypr/bindings.lua`, then run `hyprctl reload`.
    **Animations:** append `hypr/looknfeel.lua` to `~/.config/hypr/looknfeel.lua`, copy
    `hypr/zml-perf.lua` to `~/.config/hypr/`, and add `require("hypr.zml-perf")` as the
    last line of `~/.config/hypr/hyprland.lua`.
@@ -119,6 +121,25 @@ If you'd rather do it by hand, these are the same steps:
 - **Desktop menu:** right-click the bare desktop. Use the arrow keys and Enter, or click. Esc or a click elsewhere closes it.
   Double-clicking the desktop does nothing; the wallpaper and theme pickers are in the menu.
 - **Move or resize a floating window:** hold Super and drag with the left mouse button to move it, or the right button to resize it.
+- **Tile windows** (like macOS): drag a window by its title bar (or with Super) to an edge and
+  pause: an outline shows where it will go, and letting go puts it there. Left or right edge: half
+  the screen; a corner: a quarter; the top edge: the whole screen. Hold Alt while dragging to see
+  the outline at once. Drag a tiled window away and it gets its old size back.
+  Click the app name in the menu bar for the Window menu (Minimize, Fill, Center, Move & Resize,
+  Close Window), or use the keys:
+
+  | Keys | Does |
+  |---|---|
+  | Ctrl+Alt+←/→/↑/↓ | Left, right, top or bottom half |
+  | Ctrl+Alt+F | Fill the screen |
+  | Ctrl+Alt+C | Center |
+  | Ctrl+Alt+Shift+← | Left & Right: this window left, the one before it right |
+  | Ctrl+Alt+Shift+→ | Right & Left |
+  | Ctrl+Alt+R | Return to the previous size |
+
+  macOS uses Fn+Ctrl for these, but Linux can't see the Fn key, so they are Ctrl+Alt, as in
+  Rectangle on the Mac. A window tiled with Super+T is floated into the zone, and Return to the
+  previous size tiles it again.
 - **macOS shortcuts** (Super is Cmd):
 
   | Keys | Does |

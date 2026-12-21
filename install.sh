@@ -18,6 +18,7 @@
 #   --no-gtk              Keep the current GTK theme (default: WhiteSur)
 #   --mx-master           Install Solaar and set up the Logitech MX Master 3S
 #                         gesture button like Logi Options+ (needs sudo)
+#   --no-snap             Skip macOS-style window tiling (zml.snap)
 #   -h, --help            Show this help
 #
 # Everything it changes is backed up first to
@@ -37,6 +38,7 @@ SET_FONT=1
 SET_CURSOR=1
 SET_GTK=1
 MX_MASTER=0
+SET_SNAP=1
 
 while (( $# )); do
   case "$1" in
@@ -51,7 +53,8 @@ while (( $# )); do
     --no-cursor) SET_CURSOR=0 ;;
     --no-gtk) SET_GTK=0 ;;
     --mx-master) MX_MASTER=1 ;;
-    -h|--help) sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --no-snap) SET_SNAP=0 ;;
+    -h|--help) sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
   shift
@@ -157,6 +160,14 @@ say "Installing shell plugins"
 mkdir -p "$CONFIG/plugins"
 for plugin in "$REPO"/plugins/*/; do
   id="$(basename "$plugin")"
+  if [[ $id == zml.snap ]] && (( ! SET_SNAP )); then
+    # --no-snap: take away a copy an earlier install left.
+    if [[ -d $CONFIG/plugins/$id ]]; then
+      omarchy plugin disable "$id" 2>/dev/null || true
+      rm -rf "${CONFIG:?}/plugins/$id"
+    fi
+    continue
+  fi
   if [[ -d $CONFIG/plugins/$id ]]; then
     mkdir -p "$BACKUP/plugins"
     cp -a "$CONFIG/plugins/$id" "$BACKUP/plugins/$id"
@@ -168,6 +179,10 @@ done
 omarchy plugin enable zml.app-switcher
 omarchy plugin enable zml.dock-dots
 omarchy plugin enable zml.desktop-menu
+if (( SET_SNAP )); then
+  omarchy-shell -q shell rescanPlugins >/dev/null 2>&1 || true
+  omarchy plugin enable zml.snap
+fi
 
 # --- Font -------------------------------------------------------------------------------------
 if (( SET_FONT )); then
@@ -260,6 +275,11 @@ else
   block="$(cat "$REPO/hypr/bindings.lua")"
 fi
 printf '\n%s\n' "$block" >>"$BINDINGS"
+# macOS window tiling: Ctrl+Alt shortcuts for zml.snap (left out with --no-snap).
+sed -i '/^-- >>> zml-cluj snap >>>$/,/^-- <<< zml-cluj snap <<<$/d' "$BINDINGS"
+if (( SET_SNAP )); then
+  printf '\n%s\n' "$(cat "$REPO/hypr/snap-bindings.lua")" >>"$BINDINGS"
+fi
 
 # --- Dock guard ---------------------------------------------------------------------------------
 # The Omarchy shell can lose the dock when the monitor goes away and comes back.

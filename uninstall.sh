@@ -28,7 +28,7 @@ else
 fi
 
 say "Removing shell plugins"
-for id in zml.app-switcher zml.dock-dots zml.desktop-menu zml.active-window zml.clock; do
+for id in zml.app-switcher zml.dock-dots zml.desktop-menu zml.active-window zml.clock zml.snap; do
   omarchy plugin disable "$id" 2>/dev/null || true
   rm -rf "${CONFIG:?}/plugins/$id"
 done
@@ -43,6 +43,7 @@ fi
 
 say "Removing the keybinding block"
 [[ -f $BINDINGS ]] && sed -i '/^-- >>> zml-cluj >>>$/,/^-- <<< zml-cluj <<<$/d' "$BINDINGS"
+[[ -f $BINDINGS ]] && sed -i '/^-- >>> zml-cluj snap >>>$/,/^-- <<< zml-cluj snap <<<$/d' "$BINDINGS"
 rm -f "$HOME/.local/share/zml-cluj/hide-app.sh"
 rm -f "$HOME/.local/share/zml-cluj/dock-guard.sh"
 [[ -f $HOME/.config/hypr/autostart.lua ]] && sed -i '/^-- >>> zml-cluj dock >>>$/,/^-- <<< zml-cluj dock <<<$/d' "$HOME/.config/hypr/autostart.lua"
