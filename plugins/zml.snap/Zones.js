@@ -100,7 +100,7 @@ function classifyPointer(lx, ly, width, height, opts) {
   if ((nearR && inBottom) || (nearB && inRight)) return "bottom-right"
   if (nearL) return "left"
   if (nearR) return "right"
-  if (nearT) return "fill"
+  if (nearT) return "top"
   return ""
 }
 
