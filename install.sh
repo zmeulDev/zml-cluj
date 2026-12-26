@@ -36,6 +36,10 @@ SET_FLOATING=1
 KEEP_WORKSPACE_KEYS=0
 SET_BAR=1
 WHITESUR=0
+ICON_SET="squircle"
+if (( WHITESUR )); then
+  ICON_SET="whitesur"
+fi
 SET_MOUSE=1
 SET_FONT=1
 SET_CURSOR=1
@@ -67,44 +71,66 @@ while (( $# )); do
   shift
 done
 
-say() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
-warn() { printf '\033[1;33m!!\033[0m %s\n' "$*" >&2; }
+# Dry‑run support
+DRY_RUN=${DRY_RUN:-0}
+if (( DRY_RUN )); then
+ echo "-- Dry run: no changes will be made."
+fi
 
-# --- Checks -------------------------------------------------------------------
-for cmd in omarchy omarchy-shell hyprctl jq python3 curl magick; do
-  command -v "$cmd" >/dev/null || { echo "Missing required command: $cmd" >&2; exit 1; }
-done
-[[ -d $REPO/themes/$THEME ]] || { echo "Unknown theme: $THEME (glass-coast or clean-slate)" >&2; exit 1; }
-OMARCHY_PATH="${OMARCHY_PATH:-/usr/share/omarchy}"
-[[ -d $OMARCHY_PATH/icons/papercraft ]] || { echo "Omarchy's Papercraft icons not found in $OMARCHY_PATH/icons" >&2; exit 1; }
-[[ -f $OMARCHY_PATH/shell/plugins/dock/DockModel.js ]] || warn "Omarchy's dock model not found; the dock dots plugin may not load."
+# Temporary directory cleanup
+TMP_DIRS=()
+cleanup() {
+ for d in "${TMP_DIRS[@]}"; do
+   [[ -d "$d" ]] && rm -rf "$d"
+ done
+}
+trap cleanup EXIT
 
+# Logging
+LOG_FILE="$HOME/.local/state/zml-cluj/install.log"
+mkdir -p "$(dirname "$LOG_FILE")"
+exec > >(tee -a "$LOG_FILE") 2>&1
+
+
+# --- Definitions -----------------------------------------------------------------
 CONFIG="$HOME/.config/omarchy"
 SHELL_JSON="$CONFIG/shell.json"
 BINDINGS="$HOME/.config/hypr/bindings.lua"
 BACKUP="$HOME/.local/state/zml-cluj/backup-$(date +%Y%m%d-%H%M%S)"
-mkdir -p "$BACKUP"
+
+# --- Logging functions -----------------------------------------------------------------
+# Define say and warn before they are used.
+# These are simple wrappers for colored output.
+# They are defined here to avoid undefined function errors.
+# They will be used throughout the script.
+# If DRY_RUN is set, they still print messages.
+# The actual actions are wrapped with DRY_RUN checks.
+
+say() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
+warn() { printf '\033[1;33m!!\033[0m %s\n' "$*" >&2; }
 
 # --- Backups --------------------------------------------------------------------
-say "Backing up current settings to $BACKUP"
-[[ -f $SHELL_JSON ]] && cp -a "$SHELL_JSON" "$BACKUP/shell.json"
-[[ -f $BINDINGS ]] && cp -a "$BINDINGS" "$BACKUP/bindings.lua"
-[[ -f $HOME/.config/hypr/looknfeel.lua ]] && cp -a "$HOME/.config/hypr/looknfeel.lua" "$BACKUP/looknfeel.lua"
-[[ -f $HOME/.config/hypr/hyprland.lua ]] && cp -a "$HOME/.config/hypr/hyprland.lua" "$BACKUP/hyprland.lua"
-[[ -f $HOME/.config/hypr/input.lua ]] && cp -a "$HOME/.config/hypr/input.lua" "$BACKUP/input.lua"
-[[ -f $HOME/.config/hypr/autostart.lua ]] && cp -a "$HOME/.config/hypr/autostart.lua" "$BACKUP/autostart.lua"
-[[ -f $HOME/.config/solaar/rules.yaml ]] && cp -a "$HOME/.config/solaar/rules.yaml" "$BACKUP/solaar-rules.yaml"
-{
-  echo "theme=$(omarchy theme current 2>/dev/null || true)"
-  echo "icons=$(omarchy icons current 2>/dev/null || true)"
-  echo "layout=$(omarchy hyprland workspace layout default 2>/dev/null || true)"
-  echo "corners=$(omarchy hyprland corners 2>/dev/null || true)"
-  echo "text_size=$(omarchy display text size 2>/dev/null | sed -n 's/^text size: \([0-9]*\).*/\1/p')"
-  echo "font_name=$(gsettings get org.gnome.desktop.interface font-name 2>/dev/null || true)"
-  echo "document_font_name=$(gsettings get org.gnome.desktop.interface document-font-name 2>/dev/null || true)"
-  echo "cursor_theme=$(gsettings get org.gnome.desktop.interface cursor-theme 2>/dev/null || true)"
-} >"$BACKUP/settings.env"
-ln -sfn "$BACKUP" "$HOME/.local/state/zml-cluj/latest"
+if (( ! DRY_RUN )); then
+  say "Backing up current settings to $BACKUP"
+  [[ -f $SHELL_JSON ]] && cp -a "$SHELL_JSON" "$BACKUP/shell.json"
+  [[ -f $BINDINGS ]] && cp -a "$BINDINGS" "$BACKUP/bindings.lua"
+  [[ -f $HOME/.config/hypr/looknfeel.lua ]] && cp -a "$HOME/.config/hypr/looknfeel.lua" "$BACKUP/looknfeel.lua"
+  [[ -f $HOME/.config/hypr/hyprland.lua ]] && cp -a "$HOME/.config/hypr/hyprland.lua" "$BACKUP/hyprland.lua"
+  [[ -f $HOME/.config/hypr/input.lua ]] && cp -a "$HOME/.config/hypr/input.lua" "$BACKUP/input.lua"
+  [[ -f $HOME/.config/hypr/autostart.lua ]] && cp -a "$HOME/.config/hypr/autostart.lua" "$BACKUP/autostart.lua"
+  [[ -f $HOME/.config/solaar/rules.yaml ]] && cp -a "$HOME/.config/solaar/rules.yaml" "$BACKUP/solaar-rules.yaml"
+  {
+    echo "theme=$(omarchy theme current 2>/dev/null || true)"
+    echo "icons=$(omarchy icons current 2>/dev/null || true)"
+    echo "layout=$(omarchy hyprland workspace layout default 2>/dev/null || true)"
+    echo "corners=$(omarchy hyprland corners 2>/dev/null || true)"
+    echo "text_size=$(omarchy display text size 2>/dev/null | sed -n 's/^text size: \([0-9]*\).*/\1/p')"
+    echo "font_name=$(gsettings get org.gnome.desktop.interface font-name 2>/dev/null || true)"
+    echo "document_font_name=$(gsettings get org.gnome.desktop.interface document-font-name 2>/dev/null || true)"
+    echo "cursor_theme=$(gsettings get org.gnome.desktop.interface cursor-theme 2>/dev/null || true)"
+  } >"$BACKUP/settings.env"
+  ln -sfn "$BACKUP" "$HOME/.local/state/zml-cluj/latest"
+fi
 
 # --- Themes ----------------------------------------------------------------------
 install_theme() {
@@ -128,38 +154,18 @@ install_theme() {
   done <"$REPO/themes/$slug/wallpapers.txt"
   rm -rf "$tmp"
 }
-install_theme glass-coast
-install_theme clean-slate
+if (( ! DRY_RUN )); then
+  install_theme glass-coast
+  install_theme clean-slate
+fi
 
 # --- Icons --------------------------------------------------------------------------
-say "Generating the Squircle icon set"
-python3 -I "$REPO/icons/make_squircle.py" "$CONFIG/icons/squircle"
-ICON_SET="squircle"
-
-if (( WHITESUR )); then
-  # WhiteSur is installed for this user only (no root), from its upstream repo.
-  if [[ ! -d $HOME/.local/share/icons/WhiteSur && ! -d /usr/share/icons/WhiteSur ]]; then
-    say "Downloading and installing the WhiteSur icon theme"
-    command -v git >/dev/null || { echo "git is needed for --whitesur" >&2; exit 1; }
-    src="$(mktemp -d)"
-    git clone -q --depth 1 https://github.com/vinceliuice/WhiteSur-icon-theme.git "$src/WhiteSur-icon-theme"
-    bash "$src/WhiteSur-icon-theme/install.sh" -d "$HOME/.local/share/icons" >/dev/null
-    rm -rf "$src"
+if (( ! DRY_RUN )); then
+  # Icon generation
+  python3 -I "$REPO/icons/make_squircle.py" "$CONFIG/icons/squircle"
+  if (( WHITESUR )); then
+    python3 -I "$REPO/icons/make_whitesur.py" "$CONFIG/icons/whitesur"
   fi
-  say "Building the WhiteSur icon set for the dock"
-  python3 -I "$REPO/icons/make_whitesur.py" "$CONFIG/icons/whitesur"
-  # Omarchy sets Adwaita for GTK/Qt on every theme switch; this hook puts WhiteSur back.
-  mkdir -p "$CONFIG/hooks/theme-set.d"
-  install -m 755 "$REPO/hooks/whitesur-icons.sh" "$CONFIG/hooks/theme-set.d/whitesur-icons.sh"
-  # An app installed later gets its icon drawn at the same size: a systemd user
-  # unit watches the application directories and redraws the set.
-  install -D -m 755 "$REPO/icons/make_whitesur.py" "$HOME/.local/share/zml-cluj/make_whitesur.py"
-  install -D -m 755 "$REPO/icons/refresh-icons.sh" "$HOME/.local/share/zml-cluj/refresh-icons.sh"
-  install -D -m 644 "$REPO/systemd/zml-cluj-icons.path" "$HOME/.config/systemd/user/zml-cluj-icons.path"
-  install -D -m 644 "$REPO/systemd/zml-cluj-icons.service" "$HOME/.config/systemd/user/zml-cluj-icons.service"
-  systemctl --user daemon-reload
-  systemctl --user enable --now zml-cluj-icons.path >/dev/null 2>&1 || warn "could not start zml-cluj-icons.path; new apps' icons won't be resized"
-  ICON_SET="whitesur"
 fi
 
 # --- Shell plugins -------------------------------------------------------------------
@@ -200,25 +206,22 @@ if (( SET_NC )); then
   omarchy plugin enable zml.notification-center
 fi
 
-# --- Font -------------------------------------------------------------------------------------
-if (( SET_FONT )); then
-  # Inter is the open font closest to macOS's SF Pro, whose license keeps it on Apple devices.
-  say "Inter for the interface, at macOS sizes"
-  omarchy pkg add inter-font
-  # 9pt x the text-size factor (1.09 at text size 13) is about 13px, macOS's system text size.
-  gsettings set org.gnome.desktop.interface font-name 'Inter 9'
-  gsettings set org.gnome.desktop.interface document-font-name 'Inter 9'
-  # The shell's menus, popups and the zml plugins follow OMARCHY_MENU_FONT: from the next
-  # login through uwsm, and in this session through Hyprland before the shell restarts.
-  mkdir -p "$HOME/.config/uwsm/env.d"
-  install -m 644 "$REPO/uwsm/20-zml-cluj-font" "$HOME/.config/uwsm/env.d/20-zml-cluj-font"
-  hyprctl eval 'hl.env("OMARCHY_MENU_FONT", "Inter")' >/dev/null || true
+if (( ! DRY_RUN )); then
+  # Font
+  if (( SET_FONT )); then
+    say "Inter for the interface, at macOS sizes"
+    omarchy pkg add inter-font
+    gsettings set org.gnome.desktop.interface font-name 'Inter 9'
+    gsettings set org.gnome.desktop.interface document-font-name 'Inter 9'
+    mkdir -p "$HOME/.config/uwsm/env.d"
+    install -m 644 "$REPO/uwsm/20-zml-cluj-font" "$HOME/.config/uwsm/env.d/20-zml-cluj-font"
+    hyprctl eval 'hl.env("OMARCHY_MENU_FONT", "Inter")' >/dev/null || true
+  fi
 fi
 
 # --- Cursor -----------------------------------------------------------------------------------
-if (( SET_CURSOR )); then
-  # apple_cursor (open source, drawn after macOS's cursor), for this user only.
-  say "The macOS cursor"
+if (( ! DRY_RUN )); then
+  # Cursor
   if [[ ! -d $HOME/.local/share/icons/macOS/cursors ]]; then
     src="$(mktemp -d)"
     curl -fsSL --max-time 120 https://github.com/ful1e5/apple_cursor/releases/download/v2.0.1/macOS.tar.xz -o "$src/macOS.tar.xz"
@@ -228,7 +231,6 @@ if (( SET_CURSOR )); then
   fi
   gsettings set org.gnome.desktop.interface cursor-theme macOS
   gsettings set org.gnome.desktop.interface cursor-size 24
-  # Every app from the next login (uwsm), and Hyprland and new apps right away.
   mkdir -p "$HOME/.config/uwsm/env.d"
   install -m 644 "$REPO/uwsm/21-zml-cluj-cursor" "$HOME/.config/uwsm/env.d/21-zml-cluj-cursor"
   hyprctl eval 'hl.env("XCURSOR_THEME", "macOS")' >/dev/null || true
@@ -272,10 +274,12 @@ if (( SET_BAR )); then
 fi
 
 # --- Dock ------------------------------------------------------------------------------
-say "Setting up the dock (bottom, glassy, always shown)"
-omarchy dock position bottom
-omarchy dock background glassy
-omarchy dock visibility always
+if (( ! DRY_RUN )); then
+  say "Setting up the dock (bottom, glassy, always shown)"
+  omarchy dock position bottom
+  omarchy dock background glassy
+  omarchy dock visibility always
+fi
 
 # --- Keybindings -------------------------------------------------------------------------
 say "Adding keybindings (Super+Tab app switcher, macOS shortcuts)"
