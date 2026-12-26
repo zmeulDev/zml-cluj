@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "zml.notification-center",
+  "name": "Notification Center",
+  "version": "1.0.0",
+  "author": "zml",
+  "description": "macOS-style Notification Center: click the menu bar clock for your notifications, stacked per app",
+  "kinds": [
+    "service"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "service": "Center.qml"
+  }
+}

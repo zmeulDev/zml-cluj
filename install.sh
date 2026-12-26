@@ -19,6 +19,9 @@
 #   --mx-master           Install Solaar and set up the Logitech MX Master 3S
 #                         gesture button like Logi Options+ (needs sudo)
 #   --no-snap             Skip macOS-style window tiling (zml.snap)
+#   --no-frame            Skip the rounded top screen corners (zml.frame)
+#   --no-notification-center
+#                         Skip Notification Center (zml.notification-center)
 #   -h, --help            Show this help
 #
 # Everything it changes is backed up first to
@@ -43,6 +46,8 @@ SET_CURSOR=1
 SET_GTK=1
 MX_MASTER=0
 SET_SNAP=1
+SET_FRAME=1
+SET_NC=1
 
 while (( $# )); do
   case "$1" in
@@ -58,8 +63,9 @@ while (( $# )); do
     --no-gtk) SET_GTK=0 ;;
     --mx-master) MX_MASTER=1 ;;
     --no-snap) SET_SNAP=0 ;;
-   --dry-run) DRY_RUN=1 ;;
-    -h|--help) sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --no-frame) SET_FRAME=0 ;;
+    --no-notification-center) SET_NC=0 ;;
+    -h|--help) sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
   shift
@@ -167,8 +173,9 @@ say "Installing shell plugins"
 mkdir -p "$CONFIG/plugins"
 for plugin in "$REPO"/plugins/*/; do
   id="$(basename "$plugin")"
-  if [[ $id == zml.snap ]] && (( ! SET_SNAP )); then
-    # --no-snap: take away a copy an earlier install left.
+  if { [[ $id == zml.snap ]] && (( ! SET_SNAP )); } || { [[ $id == zml.frame ]] && (( ! SET_FRAME )); } \
+     || { [[ $id == zml.notification-center ]] && (( ! SET_NC )); }; then
+    # --no-snap / --no-frame / --no-notification-center: take away a copy an earlier install left.
     if [[ -d $CONFIG/plugins/$id ]]; then
       omarchy plugin disable "$id" 2>/dev/null || true
       rm -rf "${CONFIG:?}/plugins/$id"
@@ -189,6 +196,14 @@ omarchy plugin enable zml.desktop-menu
 if (( SET_SNAP )); then
   omarchy-shell -q shell rescanPlugins >/dev/null 2>&1 || true
   omarchy plugin enable zml.snap
+fi
+if (( SET_FRAME )); then
+  omarchy-shell -q shell rescanPlugins >/dev/null 2>&1 || true
+  omarchy plugin enable zml.frame
+fi
+if (( SET_NC )); then
+  omarchy-shell -q shell rescanPlugins >/dev/null 2>&1 || true
+  omarchy plugin enable zml.notification-center
 fi
 
 if (( ! DRY_RUN )); then
@@ -241,23 +256,21 @@ if (( SET_GTK )); then
 fi
 
 # --- Top bar: macOS menu bar layout ------------------------------------------------------
-if (( ! DRY_RUN )); then
-  if (( SET_BAR )); then
-    say "Arranging the top bar like a macOS menu bar"
-    omarchy bar background glassy >/dev/null
-    tmp="$(mktemp)"
-    jq '
-      def ids($xs): [$xs[] | .id];
-      (.bar.layout // {}) as $l
-      | ([$l.left, $l.centerBegin, $l.center, $l.centerEnd, $l.right] | map(. // []) | add) as $all
-      | (first($all[] | select(.id == "omarchy.menu")) // {id: "omarchy.menu"}) as $menu
-      | ((first($all[] | select(.id == "zml.clock" or .id == "omarchy.clock")) // {}) + {id: "zml.clock", format: "ddd d MMM  HH:mm"}) as $clock
-      | [$all[] | select(.id as $i | ["omarchy.menu", "omarchy.workspaces", "omarchy.active-window", "zml.active-window", "omarchy.clock", "zml.clock"] | index($i) | not)] as $rest
-      | .bar.layout.left = [$menu, {id: "zml.active-window"}]
-      | .bar.layout.centerBegin = [] | .bar.layout.center = [] | .bar.layout.centerEnd = []
-      | .bar.layout.right = ([$rest[] | select(.id == "omarchy.tray")] + [$rest[] | select(.id != "omarchy.tray")] + [$clock])
-    ' "$SHELL_JSON" >"$tmp" && mv "$tmp" "$SHELL_JSON"
-  fi
+if (( SET_BAR )); then
+  say "Arranging the top bar like a macOS menu bar"
+  omarchy bar background glassy >/dev/null
+  tmp="$(mktemp)"
+  jq '
+    def ids($xs): [$xs[] | .id];
+    (.bar.layout // {}) as $l
+    | ([$l.left, $l.centerBegin, $l.center, $l.centerEnd, $l.right] | map(. // []) | add) as $all
+    | (first($all[] | select(.id == "omarchy.menu")) // {id: "omarchy.menu"}) as $menu
+    | ((first($all[] | select(.id == "zml.clock" or .id == "omarchy.clock")) // {}) + {id: "zml.clock", format: "ddd d MMM  HH:mm", weekStartDay: "monday"}) as $clock
+    | [$all[] | select(.id as $i | ["omarchy.menu", "omarchy.workspaces", "omarchy.active-window", "zml.active-window", "omarchy.clock", "zml.clock"] | index($i) | not)] as $rest
+    | .bar.layout.left = [$menu, {id: "zml.active-window"}]
+    | .bar.layout.centerBegin = [] | .bar.layout.center = [] | .bar.layout.centerEnd = []
+    | .bar.layout.right = ([$rest[] | select(.id == "omarchy.tray")] + [$rest[] | select(.id != "omarchy.tray")] + [$clock])
+  ' "$SHELL_JSON" >"$tmp" && mv "$tmp" "$SHELL_JSON"
 fi
 
 # --- Dock ------------------------------------------------------------------------------
