@@ -65,6 +65,7 @@ while (( $# )); do
     --no-snap) SET_SNAP=0 ;;
     --no-frame) SET_FRAME=0 ;;
     --no-notification-center) SET_NC=0 ;;
+    --dry-run) DRY_RUN=1 ;;
     -h|--help) sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
@@ -89,7 +90,11 @@ trap cleanup EXIT
 # Logging
 LOG_FILE="$HOME/.local/state/zml-cluj/install.log"
 mkdir -p "$(dirname "$LOG_FILE")"
-exec > >(tee -a "$LOG_FILE") 2>&1
+if (( ! DRY_RUN )); then
+ exec > >(tee -a "$LOG_FILE") 2>&1
+else
+ exec > >(tee -a "$LOG_FILE") 2>&1
+fi
 
 
 # --- Definitions -----------------------------------------------------------------
@@ -169,41 +174,43 @@ if (( ! DRY_RUN )); then
 fi
 
 # --- Shell plugins -------------------------------------------------------------------
-say "Installing shell plugins"
-mkdir -p "$CONFIG/plugins"
-for plugin in "$REPO"/plugins/*/; do
-  id="$(basename "$plugin")"
-  if { [[ $id == zml.snap ]] && (( ! SET_SNAP )); } || { [[ $id == zml.frame ]] && (( ! SET_FRAME )); } \
-     || { [[ $id == zml.notification-center ]] && (( ! SET_NC )); }; then
-    # --no-snap / --no-frame / --no-notification-center: take away a copy an earlier install left.
-    if [[ -d $CONFIG/plugins/$id ]]; then
-      omarchy plugin disable "$id" 2>/dev/null || true
-      rm -rf "${CONFIG:?}/plugins/$id"
+if (( ! DRY_RUN )); then
+  say "Installing shell plugins"
+  mkdir -p "$CONFIG/plugins"
+  for plugin in "$REPO"/plugins/*/; do
+    id="$(basename "$plugin")"
+    if { [[ $id == zml.snap ]] && (( ! SET_SNAP )); } || { [[ $id == zml.frame ]] && (( ! SET_FRAME )); } \
+       || { [[ $id == zml.notification-center ]] && (( ! SET_NC )); }; then
+      # --no-snap / --no-frame / --no-notification-center: take away a copy an earlier install left.
+      if [[ -d $CONFIG/plugins/$id ]]; then
+        omarchy plugin disable "$id" 2>/dev/null || true
+        rm -rf "${CONFIG:?}/plugins/$id"
+      fi
+      continue
     fi
-    continue
+    if [[ -d $CONFIG/plugins/$id ]]; then
+      mkdir -p "$BACKUP/plugins"
+      cp -a "$CONFIG/plugins/$id" "$BACKUP/plugins/$id"
+      rm -rf "$CONFIG/plugins/$id"
+    fi
+    cp -a "$plugin" "$CONFIG/plugins/$id"
+    omarchy plugin validate "$CONFIG/plugins/$id"
+  done
+  omarchy plugin enable zml.app-switcher
+  omarchy plugin enable zml.dock-dots
+  omarchy plugin enable zml.desktop-menu
+  if (( SET_SNAP )); then
+    omarchy-shell -q shell rescanPlugins >/dev/null 2>&1 || true
+    omarchy plugin enable zml.snap
   fi
-  if [[ -d $CONFIG/plugins/$id ]]; then
-    mkdir -p "$BACKUP/plugins"
-    cp -a "$CONFIG/plugins/$id" "$BACKUP/plugins/$id"
-    rm -rf "$CONFIG/plugins/$id"
+  if (( SET_FRAME )); then
+    omarchy-shell -q shell rescanPlugins >/dev/null 2>&1 || true
+    omarchy plugin enable zml.frame
   fi
-  cp -a "$plugin" "$CONFIG/plugins/$id"
-  omarchy plugin validate "$CONFIG/plugins/$id"
-done
-omarchy plugin enable zml.app-switcher
-omarchy plugin enable zml.dock-dots
-omarchy plugin enable zml.desktop-menu
-if (( SET_SNAP )); then
-  omarchy-shell -q shell rescanPlugins >/dev/null 2>&1 || true
-  omarchy plugin enable zml.snap
-fi
-if (( SET_FRAME )); then
-  omarchy-shell -q shell rescanPlugins >/dev/null 2>&1 || true
-  omarchy plugin enable zml.frame
-fi
-if (( SET_NC )); then
-  omarchy-shell -q shell rescanPlugins >/dev/null 2>&1 || true
-  omarchy plugin enable zml.notification-center
+  if (( SET_NC )); then
+    omarchy-shell -q shell rescanPlugins >/dev/null 2>&1 || true
+    omarchy plugin enable zml.notification-center
+  fi
 fi
 
 if (( ! DRY_RUN )); then
@@ -239,38 +246,42 @@ fi
 
 # --- GTK theme ----------------------------------------------------------------------------------
 if (( SET_GTK )); then
-  # WhiteSur's prebuilt light and dark themes, pinned to a known commit, for this user only.
-  say "The WhiteSur GTK theme (macOS-style GTK windows and dialogs)"
-  WHITESUR_GTK="https://raw.githubusercontent.com/vinceliuice/WhiteSur-gtk-theme/d5782652d412137e26fb8ff55b55a5572e4c6995/release"
-  mkdir -p "$HOME/.themes"
-  for variant in Light Dark; do
-    [[ -d $HOME/.themes/WhiteSur-$variant/gtk-3.0 ]] && continue
-    src="$(mktemp -d)"
-    curl -fsSL --max-time 120 "$WHITESUR_GTK/WhiteSur-$variant.tar.xz" -o "$src/theme.tar.xz"
-    tar -xJf "$src/theme.tar.xz" -C "$HOME/.themes" "WhiteSur-$variant"
-    rm -rf "$src"
-  done
-  # Omarchy sets Adwaita on every theme switch; this hook puts WhiteSur back.
-  mkdir -p "$CONFIG/hooks/theme-set.d"
-  install -m 755 "$REPO/hooks/whitesur-gtk.sh" "$CONFIG/hooks/theme-set.d/whitesur-gtk.sh"
+  if (( ! DRY_RUN )); then
+    # WhiteSur's prebuilt light and dark themes, pinned to a known commit, for this user only.
+    say "The WhiteSur GTK theme (macOS-style GTK windows and dialogs)"
+    WHITESUR_GTK="https://raw.githubusercontent.com/vinceliuice/WhiteSur-gtk-theme/d5782652d412137e26fb8ff55b55a5572e4c6995/release"
+    mkdir -p "$HOME/.themes"
+    for variant in Light Dark; do
+      [[ -d $HOME/.themes/WhiteSur-$variant/gtk-3.0 ]] && continue
+      src="$(mktemp -d)"
+      curl -fsSL --max-time 120 "$WHITESUR_GTK/WhiteSur-$variant.tar.xz" -o "$src/theme.tar.xz"
+      tar -xJf "$src/theme.tar.xz" -C "$HOME/.themes" "WhiteSur-$variant"
+      rm -rf "$src"
+    done
+    # Omarchy sets Adwaita on every theme switch; this hook puts WhiteSur back.
+    mkdir -p "$CONFIG/hooks/theme-set.d"
+    install -m 755 "$REPO/hooks/whitesur-gtk.sh" "$CONFIG/hooks/theme-set.d/whitesur-gtk.sh"
+  fi
 fi
 
 # --- Top bar: macOS menu bar layout ------------------------------------------------------
 if (( SET_BAR )); then
-  say "Arranging the top bar like a macOS menu bar"
-  omarchy bar background glassy >/dev/null
-  tmp="$(mktemp)"
-  jq '
-    def ids($xs): [$xs[] | .id];
-    (.bar.layout // {}) as $l
-    | ([$l.left, $l.centerBegin, $l.center, $l.centerEnd, $l.right] | map(. // []) | add) as $all
-    | (first($all[] | select(.id == "omarchy.menu")) // {id: "omarchy.menu"}) as $menu
-    | ((first($all[] | select(.id == "zml.clock" or .id == "omarchy.clock")) // {}) + {id: "zml.clock", format: "ddd d MMM  HH:mm", weekStartDay: "monday"}) as $clock
-    | [$all[] | select(.id as $i | ["omarchy.menu", "omarchy.workspaces", "omarchy.active-window", "zml.active-window", "omarchy.clock", "zml.clock"] | index($i) | not)] as $rest
-    | .bar.layout.left = [$menu, {id: "zml.active-window"}]
-    | .bar.layout.centerBegin = [] | .bar.layout.center = [] | .bar.layout.centerEnd = []
-    | .bar.layout.right = ([$rest[] | select(.id == "omarchy.tray")] + [$rest[] | select(.id != "omarchy.tray")] + [$clock])
-  ' "$SHELL_JSON" >"$tmp" && mv "$tmp" "$SHELL_JSON"
+  if (( ! DRY_RUN )); then
+    say "Arranging the top bar like a macOS menu bar"
+    omarchy bar background glassy >/dev/null
+    tmp="$(mktemp)"
+    jq '
+      def ids($xs): [$xs[] | .id];
+      (.bar.layout // {}) as $l
+      | ([$l.left, $l.centerBegin, $l.center, $l.centerEnd, $l.right] | map(. // []) | add) as $all
+      | (first($all[] | select(.id == "omarchy.menu")) // {id: "omarchy.menu"}) as $menu
+      | ((first($all[] | select(.id == "zml.clock" or .id == "omarchy.clock")) // {}) + {id: "zml.clock", format: "ddd d MMM  HH:mm", weekStartDay: "monday"}) as $clock
+      | [$all[] | select(.id as $i | ["omarchy.menu", "omarchy.workspaces", "omarchy.active-window", "zml.active-window", "omarchy.clock", "zml.clock"] | index($i) | not)] as $rest
+      | .bar.layout.left = [$menu, {id: "zml.active-window"}]
+      | .bar.layout.centerBegin = [] | .bar.layout.center = [] | .bar.layout.centerEnd = []
+      | .bar.layout.right = ([$rest[] | select(.id == "omarchy.tray")] + [$rest[] | select(.id != "omarchy.tray")] + [$clock])
+    ' "$SHELL_JSON" >"$tmp" && mv "$tmp" "$SHELL_JSON"
+  fi
 fi
 
 # --- Dock ------------------------------------------------------------------------------
@@ -282,54 +293,62 @@ if (( ! DRY_RUN )); then
 fi
 
 # --- Keybindings -------------------------------------------------------------------------
-say "Adding keybindings (Super+Tab app switcher, macOS shortcuts)"
-install -D -m 755 "$REPO/hypr/hide-app.sh" "$HOME/.local/share/zml-cluj/hide-app.sh"
-mkdir -p "$(dirname "$BINDINGS")"
-touch "$BINDINGS"
-# Replace an earlier copy of the block, then append the current one.
-sed -i '/^-- >>> zml-cluj >>>$/,/^-- <<< zml-cluj <<<$/d' "$BINDINGS"
-if (( KEEP_WORKSPACE_KEYS )); then
-  # Leave out the workspace unbinding loop.
-  block="$(awk '/^-- No workspaces in use/{skip=1} skip && /^end$/{skip=0; next} !skip' "$REPO/hypr/bindings.lua")"
-else
-  block="$(cat "$REPO/hypr/bindings.lua")"
-fi
-printf '\n%s\n' "$block" >>"$BINDINGS"
-# macOS window tiling: Ctrl+Alt shortcuts for zml.snap (left out with --no-snap).
-sed -i '/^-- >>> zml-cluj snap >>>$/,/^-- <<< zml-cluj snap <<<$/d' "$BINDINGS"
-if (( SET_SNAP )); then
-  printf '\n%s\n' "$(cat "$REPO/hypr/snap-bindings.lua")" >>"$BINDINGS"
+if (( ! DRY_RUN )); then
+  say "Adding keybindings (Super+Tab app switcher, macOS shortcuts)"
+  install -D -m 755 "$REPO/hypr/hide-app.sh" "$HOME/.local/share/zml-cluj/hide-app.sh"
+  mkdir -p "$(dirname "$BINDINGS")"
+  touch "$BINDINGS"
+  # Replace an earlier copy of the block, then append the current one.
+  sed -i '/^-- >>> zml-cluj >>>$/,/^-- <<< zml-cluj <<<$/d' "$BINDINGS"
+  if (( KEEP_WORKSPACE_KEYS )); then
+    # Leave out the workspace unbinding loop.
+    block="$(awk '/^-- No workspaces in use/{skip=1} skip && /^end$/{skip=0; next} !skip' "$REPO/hypr/bindings.lua")"
+  else
+    block="$(cat "$REPO/hypr/bindings.lua")"
+  fi
+  printf '\n%s\n' "$block" >>"$BINDINGS"
+  # macOS window tiling: Ctrl+Alt shortcuts for zml.snap (left out with --no-snap).
+  sed -i '/^-- >>> zml-cluj snap >>>$/,/^-- <<< zml-cluj snap <<<$/d' "$BINDINGS"
+  if (( SET_SNAP )); then
+    printf '\n%s\n' "$(cat "$REPO/hypr/snap-bindings.lua")" >>"$BINDINGS"
+  fi
 fi
 
 # --- Dock guard ---------------------------------------------------------------------------------
 # The Omarchy shell can lose the dock when the monitor goes away and comes back.
-say "Dock guard: bring the dock back after the screen turns off"
-install -D -m 755 "$REPO/hypr/dock-guard.sh" "$HOME/.local/share/zml-cluj/dock-guard.sh"
-AUTOSTART="$HOME/.config/hypr/autostart.lua"
-touch "$AUTOSTART"
-sed -i '/^-- >>> zml-cluj dock >>>$/,/^-- <<< zml-cluj dock <<<$/d' "$AUTOSTART"
-printf '\n%s\n' "$(cat "$REPO/hypr/dock-guard.lua")" >>"$AUTOSTART"
+if (( ! DRY_RUN )); then
+  say "Dock guard: bring the dock back after the screen turns off"
+  install -D -m 755 "$REPO/hypr/dock-guard.sh" "$HOME/.local/share/zml-cluj/dock-guard.sh"
+  AUTOSTART="$HOME/.config/hypr/autostart.lua"
+  touch "$AUTOSTART"
+  sed -i '/^-- >>> zml-cluj dock >>>$/,^-- <<< zml-cluj dock <<<$/d' "$AUTOSTART"
+  printf '\n%s\n' "$(cat "$REPO/hypr/dock-guard.lua")" >>"$AUTOSTART"
+fi
 
 # --- Animations and blur ---------------------------------------------------------------------
-say "Snappier window animations and lighter blur"
-LOOKNFEEL="$HOME/.config/hypr/looknfeel.lua"
-touch "$LOOKNFEEL"
-sed -i '/^-- >>> zml-cluj animations >>>$/,/^-- <<< zml-cluj animations <<<$/d' "$LOOKNFEEL"
-printf '\n%s\n' "$(cat "$REPO/hypr/looknfeel.lua")" >>"$LOOKNFEEL"
-# The blur setting has to load after Omarchy's toggles, so it lives in its own
-# file required at the end of hyprland.lua.
-install -m 644 "$REPO/hypr/zml-perf.lua" "$HOME/.config/hypr/zml-perf.lua"
-if [[ -f $HOME/.config/hypr/hyprland.lua ]] && ! grep -q 'require("hypr.zml-perf")' "$HOME/.config/hypr/hyprland.lua"; then
-  printf '\n-- zml-cluj: lighter blur, after the toggles\nrequire("hypr.zml-perf")\n' >>"$HOME/.config/hypr/hyprland.lua"
+if (( ! DRY_RUN )); then
+  say "Snappier window animations and lighter blur"
+  LOOKNFEEL="$HOME/.config/hypr/looknfeel.lua"
+  touch "$LOOKNFEEL"
+  sed -i '/^-- >>> zml-cluj animations >>>$/,/^-- <<< zml-cluj animations <<<$/d' "$LOOKNFEEL"
+  printf '\n%s\n' "$(cat "$REPO/hypr/looknfeel.lua")" >>"$LOOKNFEEL"
+  # The blur setting has to load after Omarchy's toggles, so it lives in its own
+  # file required at the end of hyprland.lua.
+  install -m 644 "$REPO/hypr/zml-perf.lua" "$HOME/.config/hypr/zml-perf.lua"
+  if [[ -f $HOME/.config/hypr/hyprland.lua ]] && ! grep -q 'require("hypr.zml-perf")' "$HOME/.config/hypr/hyprland.lua"; then
+    printf '\n-- zml-cluj: lighter blur, after the toggles\nrequire("hypr.zml-perf")\n' >>"$HOME/.config/hypr/hyprland.lua"
+  fi
 fi
 
 # --- Mouse ---------------------------------------------------------------------------------------
 if (( SET_MOUSE )); then
-  say "macOS-like mouse: adaptive acceleration, click to focus"
-  INPUT="$HOME/.config/hypr/input.lua"
-  touch "$INPUT"
-  sed -i '/^-- >>> zml-cluj mouse >>>$/,/^-- <<< zml-cluj mouse <<<$/d' "$INPUT"
-  printf '\n%s\n' "$(cat "$REPO/hypr/input.lua")" >>"$INPUT"
+  if (( ! DRY_RUN )); then
+    say "macOS-like mouse: adaptive acceleration, click to focus"
+    INPUT="$HOME/.config/hypr/input.lua"
+    touch "$INPUT"
+    sed -i '/^-- >>> zml-cluj mouse >>>$/,/^-- <<< zml-cluj mouse <<<$/d' "$INPUT"
+    printf '\n%s\n' "$(cat "$REPO/hypr/input.lua")" >>"$INPUT"
+  fi
 fi
 
 if (( MX_MASTER )); then
@@ -352,24 +371,30 @@ errors="$(hyprctl configerrors 2>/dev/null || true)"
 [[ -z ${errors//[[:space:]]/} ]] || warn "Hyprland reports config errors: $errors"
 
 # --- Windows and text ------------------------------------------------------------------------
-say "Rounded window corners"
-omarchy hyprland corners rounded
-if (( SET_FLOATING )); then
-  say "Floating windows by default"
-  omarchy hyprland workspace layout default floating
-fi
-if (( SET_TEXT_SIZE )); then
-  say "Text size 13 (dock icons 39px)"
-  omarchy display text size 13
+if (( ! DRY_RUN )); then
+  say "Rounded window corners"
+  omarchy hyprland corners rounded
+  if (( SET_FLOATING )); then
+    say "Floating windows by default"
+    omarchy hyprland workspace layout default floating
+  fi
+  if (( SET_TEXT_SIZE )); then
+    say "Text size 13 (dock icons 39px)"
+    omarchy display text size 13
+  fi
 fi
 
 # --- Theme and icons -----------------------------------------------------------------------------
-say "Switching to theme $THEME and the $ICON_SET icons"
-omarchy theme set "$THEME"
-omarchy icons set "$ICON_SET"
+if (( ! DRY_RUN )); then
+  say "Switching to theme $THEME and the $ICON_SET icons"
+  omarchy theme set "$THEME"
+  omarchy icons set "$ICON_SET"
+fi
 
-say "Restarting the Omarchy shell"
-omarchy restart shell
+if (( ! DRY_RUN )); then
+  say "Restarting the Omarchy shell"
+  omarchy restart shell
+fi
 
 say "Done. Backup of your previous settings: $BACKUP"
 echo "    Hold Super and tap Tab to switch apps. Run ./uninstall.sh to undo."

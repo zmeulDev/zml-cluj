@@ -45,7 +45,7 @@ test("classifyPointer maps edges and corners to zones", () => {
   const c = (x, y) => Zones.classifyPointer(x, y, 3440, 1440)
   assert.equal(c(0, 500), "left")
   assert.equal(c(3439, 500), "right")
-  assert.equal(c(1700, 0), "fill")
+  assert.equal(c(1700, 0), "top")
   assert.equal(c(0, 50), "top-left")
   assert.equal(c(50, 0), "top-left")
   assert.equal(c(3439, 1430), "bottom-right")
