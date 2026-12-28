@@ -69,6 +69,13 @@ while (( $# )); do
   esac
   shift
 done
+
+# Validate theme
+if [[ "$THEME" != "glass-coast" && "$THEME" != "clean-slate" ]]; then
+  echo "Error: --theme must be 'glass-coast' or 'clean-slate', got '$THEME'" >&2
+  exit 1
+fi
+
 if (( WHITESUR )); then
   ICON_SET="whitesur"
 fi
