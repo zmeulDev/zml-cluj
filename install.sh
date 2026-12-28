@@ -22,6 +22,7 @@
 #   --no-frame            Skip the rounded top screen corners (zml.frame)
 #   --no-notification-center
 #                         Skip Notification Center (zml.notification-center)
+#   --dry-run             Show the steps without changing anything
 #   -h, --help            Show this help
 #
 # Everything it changes is backed up first to
@@ -37,9 +38,6 @@ KEEP_WORKSPACE_KEYS=0
 SET_BAR=1
 WHITESUR=0
 ICON_SET="squircle"
-if (( WHITESUR )); then
-  ICON_SET="whitesur"
-fi
 SET_MOUSE=1
 SET_FONT=1
 SET_CURSOR=1
@@ -71,6 +69,9 @@ while (( $# )); do
   esac
   shift
 done
+if (( WHITESUR )); then
+  ICON_SET="whitesur"
+fi
 
 # Dry‑run support
 DRY_RUN=${DRY_RUN:-0}
@@ -232,22 +233,23 @@ if (( SET_FONT )); then
 fi
 
 # --- Cursor -----------------------------------------------------------------------------------
-say "macOS cursor (ful1e5/apple_cursor, size 24)"
-if (( ! DRY_RUN )); then
-  # Cursor
-  if [[ ! -d $HOME/.local/share/icons/macOS/cursors ]]; then
-    src="$(mktemp -d)"
-    curl -fsSL --max-time 120 https://github.com/ful1e5/apple_cursor/releases/download/v2.0.1/macOS.tar.xz -o "$src/macOS.tar.xz"
-    mkdir -p "$HOME/.local/share/icons"
-    tar -xJf "$src/macOS.tar.xz" -C "$HOME/.local/share/icons" ./macOS
-    rm -rf "$src"
+if (( SET_CURSOR )); then
+  say "macOS cursor (ful1e5/apple_cursor, size 24)"
+  if (( ! DRY_RUN )); then
+    if [[ ! -d $HOME/.local/share/icons/macOS/cursors ]]; then
+      src="$(mktemp -d)"
+      curl -fsSL --max-time 120 https://github.com/ful1e5/apple_cursor/releases/download/v2.0.1/macOS.tar.xz -o "$src/macOS.tar.xz"
+      mkdir -p "$HOME/.local/share/icons"
+      tar -xJf "$src/macOS.tar.xz" -C "$HOME/.local/share/icons" ./macOS
+      rm -rf "$src"
+    fi
+    gsettings set org.gnome.desktop.interface cursor-theme macOS
+    gsettings set org.gnome.desktop.interface cursor-size 24
+    mkdir -p "$HOME/.config/uwsm/env.d"
+    install -m 644 "$REPO/uwsm/21-zml-cluj-cursor" "$HOME/.config/uwsm/env.d/21-zml-cluj-cursor"
+    hyprctl eval 'hl.env("XCURSOR_THEME", "macOS")' >/dev/null || true
+    hyprctl setcursor macOS 24 >/dev/null || true
   fi
-  gsettings set org.gnome.desktop.interface cursor-theme macOS
-  gsettings set org.gnome.desktop.interface cursor-size 24
-  mkdir -p "$HOME/.config/uwsm/env.d"
-  install -m 644 "$REPO/uwsm/21-zml-cluj-cursor" "$HOME/.config/uwsm/env.d/21-zml-cluj-cursor"
-  hyprctl eval 'hl.env("XCURSOR_THEME", "macOS")' >/dev/null || true
-  hyprctl setcursor macOS 24 >/dev/null || true
 fi
 
 # --- GTK theme ----------------------------------------------------------------------------------
@@ -406,5 +408,9 @@ if (( ! DRY_RUN )); then
   omarchy restart shell
 fi
 
-say "Done. Backup of your previous settings: $BACKUP"
-echo "    Hold Super and tap Tab to switch apps. Run ./uninstall.sh to undo."
+if (( DRY_RUN )); then
+  say "Dry run finished: nothing was changed and no backup was made."
+else
+  say "Done. Backup of your previous settings: $BACKUP"
+  echo "    Hold Super and tap Tab to switch apps. Run ./uninstall.sh to undo."
+fi
