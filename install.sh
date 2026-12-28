@@ -115,8 +115,9 @@ say() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m!!\033[0m %s\n' "$*" >&2; }
 
 # --- Backups --------------------------------------------------------------------
+say "Backing up current settings to $BACKUP"
 if (( ! DRY_RUN )); then
-  say "Backing up current settings to $BACKUP"
+  mkdir -p "$BACKUP"
   [[ -f $SHELL_JSON ]] && cp -a "$SHELL_JSON" "$BACKUP/shell.json"
   [[ -f $BINDINGS ]] && cp -a "$BINDINGS" "$BACKUP/bindings.lua"
   [[ -f $HOME/.config/hypr/looknfeel.lua ]] && cp -a "$HOME/.config/hypr/looknfeel.lua" "$BACKUP/looknfeel.lua"
@@ -141,6 +142,9 @@ fi
 install_theme() {
   local slug="$1" dir="$CONFIG/themes/$1"
   say "Installing theme $slug"
+  if (( DRY_RUN )); then
+    return
+  fi
   mkdir -p "$dir/backgrounds"
   cp "$REPO/themes/$slug/colors.toml" "$dir/colors.toml"
   # Wallpapers kept in the repo (the default comes first by name), then the downloaded ones.
@@ -159,12 +163,14 @@ install_theme() {
   done <"$REPO/themes/$slug/wallpapers.txt"
   rm -rf "$tmp"
 }
+say "Installing themes"
 if (( ! DRY_RUN )); then
   install_theme glass-coast
   install_theme clean-slate
 fi
 
 # --- Icons --------------------------------------------------------------------------
+say "Generating icon set: $ICON_SET"
 if (( ! DRY_RUN )); then
   # Icon generation
   python3 -I "$REPO/icons/make_squircle.py" "$CONFIG/icons/squircle"
@@ -174,8 +180,8 @@ if (( ! DRY_RUN )); then
 fi
 
 # --- Shell plugins -------------------------------------------------------------------
+say "Installing shell plugins"
 if (( ! DRY_RUN )); then
-  say "Installing shell plugins"
   mkdir -p "$CONFIG/plugins"
   for plugin in "$REPO"/plugins/*/; do
     id="$(basename "$plugin")"
@@ -213,10 +219,9 @@ if (( ! DRY_RUN )); then
   fi
 fi
 
-if (( ! DRY_RUN )); then
-  # Font
-  if (( SET_FONT )); then
-    say "Inter for the interface, at macOS sizes"
+if (( SET_FONT )); then
+  say "Inter for the interface, at macOS sizes"
+  if (( ! DRY_RUN )); then
     omarchy pkg add inter-font
     gsettings set org.gnome.desktop.interface font-name 'Inter 9'
     gsettings set org.gnome.desktop.interface document-font-name 'Inter 9'
@@ -227,6 +232,7 @@ if (( ! DRY_RUN )); then
 fi
 
 # --- Cursor -----------------------------------------------------------------------------------
+say "macOS cursor (ful1e5/apple_cursor, size 24)"
 if (( ! DRY_RUN )); then
   # Cursor
   if [[ ! -d $HOME/.local/share/icons/macOS/cursors ]]; then
@@ -246,9 +252,9 @@ fi
 
 # --- GTK theme ----------------------------------------------------------------------------------
 if (( SET_GTK )); then
+  say "The WhiteSur GTK theme (macOS-style GTK windows and dialogs)"
   if (( ! DRY_RUN )); then
     # WhiteSur's prebuilt light and dark themes, pinned to a known commit, for this user only.
-    say "The WhiteSur GTK theme (macOS-style GTK windows and dialogs)"
     WHITESUR_GTK="https://raw.githubusercontent.com/vinceliuice/WhiteSur-gtk-theme/d5782652d412137e26fb8ff55b55a5572e4c6995/release"
     mkdir -p "$HOME/.themes"
     for variant in Light Dark; do
@@ -266,8 +272,8 @@ fi
 
 # --- Top bar: macOS menu bar layout ------------------------------------------------------
 if (( SET_BAR )); then
+  say "Arranging the top bar like a macOS menu bar"
   if (( ! DRY_RUN )); then
-    say "Arranging the top bar like a macOS menu bar"
     omarchy bar background glassy >/dev/null
     tmp="$(mktemp)"
     jq '
@@ -285,16 +291,16 @@ if (( SET_BAR )); then
 fi
 
 # --- Dock ------------------------------------------------------------------------------
+say "Setting up the dock (bottom, glassy, always shown)"
 if (( ! DRY_RUN )); then
-  say "Setting up the dock (bottom, glassy, always shown)"
   omarchy dock position bottom
   omarchy dock background glassy
   omarchy dock visibility always
 fi
 
 # --- Keybindings -------------------------------------------------------------------------
+say "Adding keybindings (Super+Tab app switcher, macOS shortcuts)"
 if (( ! DRY_RUN )); then
-  say "Adding keybindings (Super+Tab app switcher, macOS shortcuts)"
   install -D -m 755 "$REPO/hypr/hide-app.sh" "$HOME/.local/share/zml-cluj/hide-app.sh"
   mkdir -p "$(dirname "$BINDINGS")"
   touch "$BINDINGS"
@@ -316,18 +322,18 @@ fi
 
 # --- Dock guard ---------------------------------------------------------------------------------
 # The Omarchy shell can lose the dock when the monitor goes away and comes back.
+say "Dock guard: bring the dock back after the screen turns off"
 if (( ! DRY_RUN )); then
-  say "Dock guard: bring the dock back after the screen turns off"
   install -D -m 755 "$REPO/hypr/dock-guard.sh" "$HOME/.local/share/zml-cluj/dock-guard.sh"
   AUTOSTART="$HOME/.config/hypr/autostart.lua"
   touch "$AUTOSTART"
-  sed -i '/^-- >>> zml-cluj dock >>>$/,^-- <<< zml-cluj dock <<<$/d' "$AUTOSTART"
+  sed -i '/^-- >>> zml-cluj dock >>>$/,/^-- <<< zml-cluj dock <<<$/d' "$AUTOSTART"
   printf '\n%s\n' "$(cat "$REPO/hypr/dock-guard.lua")" >>"$AUTOSTART"
 fi
 
 # --- Animations and blur ---------------------------------------------------------------------
+say "Snappier window animations and lighter blur"
 if (( ! DRY_RUN )); then
-  say "Snappier window animations and lighter blur"
   LOOKNFEEL="$HOME/.config/hypr/looknfeel.lua"
   touch "$LOOKNFEEL"
   sed -i '/^-- >>> zml-cluj animations >>>$/,/^-- <<< zml-cluj animations <<<$/d' "$LOOKNFEEL"
@@ -342,8 +348,8 @@ fi
 
 # --- Mouse ---------------------------------------------------------------------------------------
 if (( SET_MOUSE )); then
+  say "macOS-like mouse: adaptive acceleration, click to focus"
   if (( ! DRY_RUN )); then
-    say "macOS-like mouse: adaptive acceleration, click to focus"
     INPUT="$HOME/.config/hypr/input.lua"
     touch "$INPUT"
     sed -i '/^-- >>> zml-cluj mouse >>>$/,/^-- <<< zml-cluj mouse <<<$/d' "$INPUT"
@@ -353,26 +359,30 @@ fi
 
 if (( MX_MASTER )); then
   say "MX Master 3S: gesture button and gestures (Solaar)"
-  omarchy pkg add solaar
-  # Solaar rewrites its settings file when it quits, so stop it first.
-  pkill -f '^/usr/bin/python[0-9.]* /usr/bin/solaar' 2>/dev/null || true
-  mkdir -p "$HOME/.config/solaar"
-  install -m 644 "$REPO/solaar/rules.yaml" "$HOME/.config/solaar/rules.yaml"
-  python3 -I "$REPO/solaar/mx-master.py" on
-  AUTOSTART="$HOME/.config/hypr/autostart.lua"
-  touch "$AUTOSTART"
-  sed -i '/^-- >>> zml-cluj solaar >>>$/,/^-- <<< zml-cluj solaar <<<$/d' "$AUTOSTART"
-  printf '\n%s\n' "$(cat "$REPO/hypr/autostart.lua")" >>"$AUTOSTART"
-  setsid uwsm-app -- solaar --window=hide >/dev/null 2>&1 &
+  if (( ! DRY_RUN )); then
+    omarchy pkg add solaar
+    # Solaar rewrites its settings file when it quits, so stop it first.
+    pkill -f '^/usr/bin/python[0-9.]* /usr/bin/solaar' 2>/dev/null || true
+    mkdir -p "$HOME/.config/solaar"
+    install -m 644 "$REPO/solaar/rules.yaml" "$HOME/.config/solaar/rules.yaml"
+    python3 -I "$REPO/solaar/mx-master.py" on
+    AUTOSTART="$HOME/.config/hypr/autostart.lua"
+    touch "$AUTOSTART"
+    sed -i '/^-- >>> zml-cluj solaar >>>$/,/^-- <<< zml-cluj solaar <<<$/d' "$AUTOSTART"
+    printf '\n%s\n' "$(cat "$REPO/hypr/autostart.lua")" >>"$AUTOSTART"
+    setsid uwsm-app -- solaar --window=hide >/dev/null 2>&1 &
+  fi
 fi
 
-hyprctl reload >/dev/null
-errors="$(hyprctl configerrors 2>/dev/null || true)"
-[[ -z ${errors//[[:space:]]/} ]] || warn "Hyprland reports config errors: $errors"
+if (( ! DRY_RUN )); then
+  hyprctl reload >/dev/null
+  errors="$(hyprctl configerrors 2>/dev/null || true)"
+  [[ -z ${errors//[[:space:]]/} ]] || warn "Hyprland reports config errors: $errors"
+fi
 
 # --- Windows and text ------------------------------------------------------------------------
+say "Rounded window corners"
 if (( ! DRY_RUN )); then
-  say "Rounded window corners"
   omarchy hyprland corners rounded
   if (( SET_FLOATING )); then
     say "Floating windows by default"
@@ -385,14 +395,14 @@ if (( ! DRY_RUN )); then
 fi
 
 # --- Theme and icons -----------------------------------------------------------------------------
+say "Switching to theme $THEME and the $ICON_SET icons"
 if (( ! DRY_RUN )); then
-  say "Switching to theme $THEME and the $ICON_SET icons"
   omarchy theme set "$THEME"
   omarchy icons set "$ICON_SET"
 fi
 
+say "Restarting the Omarchy shell"
 if (( ! DRY_RUN )); then
-  say "Restarting the Omarchy shell"
   omarchy restart shell
 fi
 
