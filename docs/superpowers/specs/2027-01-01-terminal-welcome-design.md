@@ -1,13 +1,13 @@
 # Terminal welcome and `tips` (foot) - design
 
-Status: waiting for approval.
+Status: approved by the user on 2027-01-01, with universal commands only.
 
 ## Intent and why
 Omarchy's terminal (foot) opens to an empty prompt and never says what it can
-do. Most of what the user missed was already installed (`ff`, `lt`, Ctrl+R,
-`claude -c`...) but impossible to guess. The terminal should show a few useful
+do. Most of what the user missed was already installed (`ff`, `lt`, Ctrl+R...)
+but impossible to guess. The terminal should show a few useful
 commands and the state of the computer each time it opens, and offer the full
-list on demand. The user mostly runs Claude Code in it.
+list on demand. It is for anyone on Omarchy, not one person's tools.
 
 ## Goals
 - Every new foot window shows a system line and a few commands above the prompt.
@@ -17,6 +17,8 @@ list on demand. The user mostly runs Claude Code in it.
 
 ## Non-goals
 - Tabs, splits, a graphical settings window or another terminal.
+- Claude Code or any other AI tool, in the welcome or in `tips`: not everyone
+  uses one.
 - Changing foot's shortcuts, colors or font.
 - A live system monitor: the values are read once, as the window opens
   (`btop` is in the tips for live values).
@@ -32,8 +34,8 @@ list on demand. The user mostly runs Claude Code in it.
     Memory 5.3 / 15.5 GB   Disk 200 GB free   CPU 50°C   Up 2h 14m
 
     ff         find a file             Ctrl+R   search past commands
-    claude -c  continue last chat      lt       folder tree
-    cx         Claude, auto mode       tips     all commands
+    lt         folder tree             open .   open this folder in Files
+    btop       live system monitor     tips     all commands
 
 - A value turns yellow when it needs attention: memory above 85%, less than
   10% of the disk free, CPU at 85°C or more.
@@ -66,6 +68,8 @@ keyboard shortcut only closes the list. Esc closes it.
 ## Decided by the user
 - The rows show on every opening, plus a command for the full list.
 - Approach 1, with system data added.
+- Only universal commands: what every Omarchy install has, nothing tied to an
+  optional app or an AI agent.
 - English for everything in the repo, installed by `install.sh`.
 - A log of all changes, for the video.
 

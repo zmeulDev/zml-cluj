@@ -14,7 +14,9 @@ camera, commits.
 - **Design:** system line, six commands on opening, searchable `tips`.
 - **To show:** an empty foot window, then the same window with the welcome.
   Mockup: `docs/superpowers/previews/2027-01-01-terminal-welcome.png`.
-- **Status:** designed, not built yet.
+- **Changed in review:** the first mockup listed Claude Code commands. Dropped:
+  this is for everyone on Omarchy, so only universal commands stay.
+- **Status:** design approved, not built yet.
 
 ## Earlier work, from the git history
 Dates and commits are from git. The "why" and the shots for these still need
