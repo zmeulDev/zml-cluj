@@ -52,18 +52,30 @@ list on demand. It is for anyone on Omarchy, not one person's tools.
 
 ## What you see on opening
 
-    Memory 5.3 / 15.5 GB   Disk 200 GB free   CPU 50°C   Up 2h 14m
+    ╭─╮ ╭┬╮ ╭─╮ ╭─╮ ╭─╮ ╷ ╷ ╷ ╷
+    │ │ │││ ├─┤ ├┬╯ │   ├─┤ ╰┬╯
+    ╰─╯ ╵ ╵ ╵ ╵ ╵╰╴ ╰─╯ ╵ ╵  ╵    4.6.3
 
-    ff         find a file             Ctrl+R   search past commands
-    lt         folder tree             open .   open this folder in Files
-    btop       live system monitor     tips     all commands
+    IP 192.168.1.20   Memory 5.3 / 15.5 GB   Disk 200 GB free   CPU 50°C   Up 2h 14m
 
+    Documents   Games   Pictures   Videos
+    Downloads   Music   Projects   Work
+
+    ff      find a file               Ctrl+R  search past commands
+    lt      folder tree               open .  open this folder in Files
+    btop    live system monitor       tips    all commands
+
+- The name is drawn in thin rounded lines (the user's pick; the official block
+  logo was too heavy). Without room for it: plain `Omarchy 4.6.3`.
+- The IP is the one on the local network, also with a VPN on; left out when
+  offline.
+- The folders are those of the folder the terminal opens in, with icons, no
+  hidden ones, at most three rows, then `+12 more`.
 - A value turns yellow when it needs attention: memory above 85%, less than
   10% of the disk free, CPU at 85°C or more.
-- A value that can't be read (no temperature sensor, say) is left out.
-- Commands that aren't installed are left out, so the list is right on other
-  people's machines too.
-- A narrow window gets one column of commands.
+- A value that can't be read, or a command that isn't installed, is left out.
+- A narrow window wraps the values, uses fewer folder columns and one column of
+  commands. A low window leaves out the big name, then folders and commands.
 - `tips off` hides the welcome in new windows; `tips on` brings it back.
 
 `tips` opens the list in the fzf search already used by Ctrl+R. Typing filters
