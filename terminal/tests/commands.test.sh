@@ -31,5 +31,8 @@ while IFS=$'\t' read -r kind name usage desc params; do
     [[ -n $page && $flag == -* ]] && { grep -qF -- "$flag" <<<"$page" || fail "$name $flag: not in its manual"; }
   done
 done <"$F"
+has "kill -9 has its dash" "$(grep -P '^cmd\tkill\t' "$F")" $'\t-9='
+has "pacman -Rs has its dash" "$(grep -P '^cmd\tpacman\t' "$F")" ";-Rs="
+has "cd - is the previous folder" "$(grep -P '^cmd\tcd\t' "$F")" "-=previous folder"
 has "rm warns" "$(grep -P '^cmd\trm\t' "$F")" "permanently"
 finish

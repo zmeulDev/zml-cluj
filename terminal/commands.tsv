@@ -1,0 +1,68 @@
+cmd	ls	ls <folder>	list files in a folder	-a=show hidden files;-R=subfolders too
+cmd	cd	cd <folder>	go to a folder	-=previous folder;..=up one folder
+cmd	cat	cat <file>	show a file on screen	-n=number every line
+cmd	cp	cp <file> <copy>	copy a file	-r=folders too;-i=ask before overwriting;-v=show progress
+cmd	mv	mv <file> <new name>	move or rename a file	-i=ask before overwriting;-n=do not overwrite;-v=show progress
+cmd	mkdir	mkdir <folder>	make a new folder	-p=make parent folders too;-v=show progress
+cmd	rm	rm <file>	delete a file permanently	-r=folders too;-i=ask before deleting;-f=force it
+cmd	open	open <file>	open a file in its app	.=this folder in Files
+cmd	ff	ff	find a file and preview it	-
+cmd	lt	lt	show folders as a tree	-
+cmd	lsa	lsa	list files, hidden ones too	-
+cmd	bat	bat <file>	show a file with colors	-n=number every line;-p=plain, no extra info
+cmd	less	less <file>	read a file page by page	-N=number every line;-S=cut long lines
+cmd	head	head <file>	show the first lines	-n=how many lines to show
+cmd	tail	tail <file>	show the last lines	-n=how many lines;-f=keep watching
+cmd	rg	rg <word> <folder>	find a word in files	-i=ignore letter case;-l=list only file names;-n=show line numbers
+cmd	grep	grep <word> <file>	find a word in a file	-i=ignore letter case;-r=search folders too;-n=show line numbers
+cmd	find	find <folder> -name <name>	find files by name	-name=match the file name;-type=f files, d folders
+cmd	fd	fd <name>	find files by name	-H=show hidden files;-e=by extension, like pdf
+cmd	rmdir	rmdir <folder>	remove an empty folder	-
+cmd	touch	touch <file>	make an empty file	-
+cmd	ln	ln -s <file> <link>	make a shortcut to a file	-s=make a shortcut
+cmd	chmod	chmod +x <file>	allow running a file	+x=allow running it
+cmd	tar	tar <file>	pack or unpack files	-x=unpack;-c=pack;-z=compress it;-f=file to use;-v=show progress
+cmd	zip	zip <zip> <file>	pack files into one file	-r=folders too
+cmd	unzip	unzip <zip>	unpack a zip file	-l=list what is inside;-d=where to unpack
+cmd	df	df	show free disk space	-h=human sizes like MB
+cmd	du	du <folder>	show folder size	-s=total size only;-h=human sizes like MB
+cmd	free	free	show free memory	-h=human sizes like MB
+cmd	ps	ps	show running programs	-e=show all programs;-f=show details
+cmd	kill	kill <number>	stop a program by its number	-9=force it to stop
+cmd	btop	btop	live system monitor, q closes it	-
+cmd	fastfetch	fastfetch	show system details	-
+cmd	man	man <command>	explain a command	-
+cmd	tldr	tldr <command>	short help for a command	-
+cmd	history	history	show past commands	-
+cmd	clear	clear	clear the screen	-
+cmd	git	git <task>	track changes to files	status=show changes;add=pick files to save;commit=save picked changes;push=upload;pull=download
+cmd	lazygit	lazygit	git in panels, q closes it	-
+cmd	ssh	ssh <user>@<host>	log in to a remote computer	-p=port to use;-i=key file to use
+cmd	scp	scp <file> <user>@<host>:<folder>	copy a file to a computer	-r=folders too;-P=port to use
+cmd	curl	curl <site>	get a file from the web	-o=save to a file;-O=save with its name;-L=follow redirects
+cmd	ping	ping <site>	check if a site answers	-c=how many times to try
+cmd	ip	ip a	show network details	a=show all addresses
+cmd	systemctl	systemctl <task> <service>	control a service	status=show its state;start=start it;stop=stop it;restart=start it again
+cmd	sudo	sudo <command>	run as administrator	-
+cmd	pacman	pacman <task>	install and update apps	-S=install an app;-Ss=search apps;-Rs=remove an app;-Syu=update all apps
+cmd	omarchy	omarchy update	update the system	update=update everything
+cmd	nvim	nvim <file>	edit a file in the editor	-
+cmd	wc	wc <file>	count words in a file	-l=count lines;-w=count words
+cmd	sort	sort <file>	put lines in order	-n=sort by numbers;-r=reverse order;-u=drop duplicates
+cmd	tips	tips	search all commands	on=show the welcome;off=hide the welcome
+cmd	hints	hints <on or off>	explain commands as you type	on=turn hints on;off=turn hints off
+key	Tab	-	complete what you type	-
+key	Up	-	show an earlier command	-
+key	Ctrl+R	fzf	search past commands	-
+key	Ctrl+T	fzf	find a file and insert its name	-
+key	Alt+C	fzf	find a folder and go there	-
+key	Ctrl+C	-	stop the running command	-
+key	Ctrl+L	-	clear the screen	-
+key	Ctrl+U	-	delete before the cursor	-
+key	Super+C	-	copy the selected text	-
+key	Super+V	-	paste the copied text	-
+key	Ctrl++	-	make the text bigger	-
+key	Ctrl+-	-	make the text smaller	-
+key	Ctrl+0	-	normal text size	-
+key	Ctrl+Shift+R	-	search the text above	-
+key	Ctrl+Shift+O	-	open a link by its letters	-
