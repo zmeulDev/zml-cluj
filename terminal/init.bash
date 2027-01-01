@@ -8,4 +8,5 @@ if _zml_in_foot; then
   # The keys are set up for bash's default (emacs) editing mode.
   if [[ ! -e ${XDG_STATE_HOME:-$HOME/.local/state}/zml-cluj/terminal-hints-off && ! -o vi ]]; then _zml_hints_on; fi
   _zml_welcome
+  if [[ ! -e ${XDG_STATE_HOME:-$HOME/.local/state}/zml-cluj/terminal-welcome-off && ! -o vi ]]; then _zml_welcome_watch; fi
 fi

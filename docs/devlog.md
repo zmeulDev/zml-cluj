@@ -4,6 +4,19 @@ What was built for Omarchy in zml-cluj, and why: raw material for a YouTube
 video. Newest first. Every change gets an entry: what, why, what to show on
 camera, commits.
 
+## 2027-01-01 - Terminal welcome: it follows the window
+- **Reported by the user, with screenshots:** after making the window smaller,
+  the folder row was broken ("W / ork") or shifted to the right.
+- **Why:** the folders filled the whole width, and a terminal only re-wraps what
+  was already printed.
+- **Fix:** folders keep to a block in line with the commands, and until the
+  first command runs the welcome is laid out again at every resize, keeping
+  what you typed. After that, or after Ctrl+L, nothing is redrawn.
+- **How:** bash can't redraw its own prompt from a resize signal, so the script
+  asks the terminal a harmless question and its answer acts as a key press.
+- **To show on camera:** type `cp -r`, don't press Enter, and drag the window
+  narrow and wide.
+
 ## 2027-01-01 - Terminal welcome: name, IP and folders
 - **Asked for:** the OS version, the local IP and the folders on opening, then
   the OS name bigger, in ASCII style.

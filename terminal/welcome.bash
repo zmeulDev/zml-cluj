@@ -173,9 +173,15 @@ _zml_folders() { # columns [dir]
     names[i]=$name; icons+=("$icon")
   done
 
-  local count=${#names[@]} cols=$(( (width + 3) / (longest + 5) )) rows more=0
+  local count=${#names[@]} eff rows more=0 cols
+  eff=$(( width < 80 ? width : 80 ))
+  cols=$(( (eff + 3) / (longest + 5) ))
   (( cols < 1 )) && cols=1
   rows=$(( (count + cols - 1) / cols ))
+  if (( rows > 3 )); then
+    cols=$(( (width + 3) / (longest + 5) )); (( cols < 1 )) && cols=1
+    rows=$(( (count + cols - 1) / cols ))
+  fi
   if (( rows > 3 )); then rows=3; more=$(( count - cols * 3 + 1 )); count=$(( cols * 3 )); fi
   for (( row = 0; row < rows; row++ )); do
     line=''
@@ -242,4 +248,25 @@ _zml_welcome() {
   done
   for block in "${blocks[@]}"; do [[ -n $block ]] && printf '%s\n\n' "$block"; done
   return 0
+}
+
+_zml_welcome_watch() { # redraw on resize until the first command, unless the user has their own WINCH trap
+  [[ -z $(trap -p WINCH) ]] || return 0
+  _ZML_FRESH=1; _ZML_PENDING=0
+  bind -x '"\C-x\C-zg": _zml_welcome_redraw'; bind '"\e[0n": "\C-x\C-zg"'
+  bind '"\C-x\C-zl": clear-screen'; bind -x '"\C-x\C-zo": _zml_welcome_done'; bind '"\C-l": "\C-x\C-zo\C-x\C-zl"'
+  trap _zml_welcome_resized WINCH
+  PS0+='${| _zml_welcome_done; }'
+}
+_zml_welcome_resized() { (( _ZML_PENDING )) && return; _ZML_PENDING=1; printf '\e[5n' >/dev/tty; }
+_zml_welcome_redraw() {
+  _ZML_PENDING=0
+  { printf '\e[H\e[2J'; _zml_welcome; printf '\n'; } >/dev/tty
+  (( _ZML_HINTS_ON )) && _zml_draw
+}
+_zml_welcome_done() {
+  (( _ZML_FRESH )) || return 0
+  _ZML_FRESH=0
+  trap - WINCH
+  bind -r '\e[0n'; bind '"\C-l": clear-screen'
 }
