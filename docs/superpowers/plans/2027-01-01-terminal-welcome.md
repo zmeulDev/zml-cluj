@@ -1,209 +1,177 @@
-# Terminal Welcome and `tips` Implementation Plan
+# Terminal Hints, Welcome and `tips` Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** the tests already exist in `terminal/tests/`. Do one task at a time, make its tests pass, never edit a test. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Every new foot window shows a system line and six useful commands, and `tips` opens a searchable list of everyday ones.
+**Goal:** In foot, a short explanation of the command appears under the line while you type; new windows open with a system line and a few commands; `tips` searches the whole list.
 
-**Architecture:** One bash file, sourced from a marked block in `~/.bashrc`, defines the system readings, the welcome and `tips`. The list is a separate TSV file, so adding a tip needs no code. `install.sh` copies both to `~/.local/share/zml-cluj/terminal/`.
+**Architecture:** `~/.bashrc` sources `init.bash`, which loads three small files and one list. Hints work by binding the printable keys to a bash function (`bind -x`) that inserts the character and draws below the line.
 
-**Tech Stack:** bash 5.3, fzf, coreutils `stat`; tests in plain bash.
+**Tech Stack:** bash 5.3 with readline, fzf, coreutils; tests in bash with tmux as the screen.
 
 **Spec:** `docs/superpowers/specs/2027-01-01-terminal-welcome-design.md`
 
+**Who does what:** the user's local model builds Tasks 1-6 through `pi`; Claude wrote the plan and tests, and does Task 7.
+
 ## Global Constraints
 
-- English everywhere in the repo. Nothing under `/usr/share/omarchy` is touched.
-- Universal commands only: in Omarchy's `omarchy-base.packages`, its bash defaults, bash or coreutils. No Claude Code or other AI tool.
-- `tips` never runs a command. Destructive entries say so.
-- No network access; the welcome adds at most 30 ms to opening a shell.
-- Warnings: memory above 85 %, less than 10 % of the disk free, CPU at 85 °C or more.
-- Colors only from the terminal's palette (4 blue, 3 yellow, 90 gray), so they follow the theme.
-- All shell names start with `_zml_`, except `tips`.
-- Every change gets a `docs/devlog.md` entry. Commits end with `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`.
+- English, ASCII only in `commands.tsv`. Only bash, foot and what Omarchy ships. No AI tools in the list.
+- Never run a command for the user; never touch `/usr/share/omarchy`; no network.
+- Names start with `_zml_` / `_ZML_`, except the commands `tips` and `hints`.
+- Colors: bold blue `\e[1;34m`, bold yellow `\e[1;33m`, gray `\e[90m`, reset `\e[0m`.
+- No processes started while typing: builtins only in hint code. The welcome may start one `stat`.
+- Off markers: `${XDG_STATE_HOME:-$HOME/.local/state}/zml-cluj/terminal-welcome-off` and `terminal-hints-off`.
+- Opening a shell gets at most 30 ms slower.
 
 ## Review Focus
 
-1. A tip with quotes, backslashes or `$`: reaches the prompt unchanged, unexpanded (Task 2).
-2. `~/.bashrc` is a symlink into a dotfiles repo: stays a symlink, its target gets the block (Task 3).
-3. `install.sh` run twice, or a `.bashrc` with no final newline: one block, on its own lines, user text intact (Task 3).
-4. A narrow window, or `COLUMNS` unset: one column of commands, no error (Task 1).
-5. `fzf` removed by the user: `tips` prints the plain list (Task 2).
-
-## Files
-
-- `terminal/welcome.bash`: readings, welcome, `tips`. Defines functions, then calls `_zml_welcome`.
-- `terminal/tips.tsv`: the list.
-- `terminal/bashrc.block`: the block appended to `~/.bashrc`.
-- `terminal/tests/welcome.test.sh`, `terminal/tests/install.test.sh`: exit non-zero on failure, print `ok`/`FAIL` per check.
-- `install.sh`, `uninstall.sh`, `README.md`, `docs/devlog.md`: modified.
+1. Window resized while a hint shows, narrower, wider or very small: one hint at most, line intact (`hints-screen`).
+2. Typing at the bottom of the window, or a line longer than it: the hint never covers the line (`hints-screen`).
+3. Quotes, backslashes, `!`, `%`, `*`: typed exactly (`hints-screen`, `hints-text`).
+4. Tab and Up/Down pressed repeatedly: still cycle (`hints-screen`).
+5. `.bashrc` that is a link, lacks a final newline, or already has the block (`install`).
 
 ---
 
-### Task 1: System line and welcome
+### Task 1: The list
 
-**Files:** Create `terminal/welcome.bash`, `terminal/tests/welcome.test.sh`
+**Files:** Create `terminal/commands.tsv`. Test: `terminal/tests/commands.test.sh`
 
-**Interfaces (produces):** readings set `REPLY` (text, empty if unreadable) and `REPLY_WARN` (0 or 1):
-- `_zml_mem [meminfo=/proc/meminfo]`: used = MemTotal - MemAvailable
-- `_zml_disk <avail_blocks> <total_blocks> <block_size>`
-- `_zml_temp [hwmon_root=/sys/class/hwmon]`: first sensor named `coretemp`, `k10temp`, `zenpower` or `cpu_thermal`, its `temp1_input`
-- `_zml_up [uptime=/proc/uptime]`
-- `_zml_system_line`, `_zml_commands <columns>`: print to stdout
-- `_zml_should_welcome <parent_comm>`: status 0 or 1
-- `_zml_welcome`: prints a blank-line-separated system line and commands, if it should
-- `_ZML_OFF=${XDG_STATE_HOME:-$HOME/.local/state}/zml-cluj/terminal-welcome-off`
+Five tab-separated columns: kind, name, usage, description, parameters. No header.
+- `cmd`: usage starts with the name, placeholders in `<>`; parameters are `flag=text;flag=text`, 5 at most, `-` if none.
+- `key`: usage is the program it needs (`fzf`) or `-`; parameters `-`.
+- Plain words for a beginner. Description at most 45 characters, parameter text at most 26, no final period.
 
-- [ ] **Step 1: Write the failing tests**, with fixture files in a `mktemp -d`:
-
-| Call | `REPLY` | `REPLY_WARN` |
-|---|---|---|
-| `_zml_mem`, total 16214016 kB, available 10656640 kB | `5.3 / 15.5 GB` | 0 |
-| `_zml_mem`, total 16000000, available 2400000 (exactly 85 %) | | 0 |
-| `_zml_mem`, total 16000000, available 2300000 | | 1 |
-| `_zml_disk 52291792 61985792 4096` | `199 GB free` | 0 |
-| `_zml_disk 999 10000 1073741824` | `999 GB free` | 1 |
-| `_zml_temp`, coretemp 50000, and an earlier `nvme` 24850 | `50°C` | 0 |
-| `_zml_temp`, k10temp 85000 | `85°C` | 1 |
-| `_zml_temp`, empty directory | empty | 0 |
-| `_zml_up`: 900 / 8040 / 183600 seconds | `15m` / `2h 14m` / `2d 3h` | 0 |
-
-```bash
-# ANSI codes are stripped by the helper `plain`. Each tool is a stub function.
-eq "$(_zml_commands 100 | plain | wc -l)" 3
-eq "$(_zml_commands 50 | plain | wc -l)" 6
-eq "$(_zml_commands '' | plain | wc -l)" 3            # unset COLUMNS counts as 80
-unset -f btop; has_not "$(PATH= _zml_commands 100)" btop
-yes_ _zml_should_welcome foot; yes_ _zml_should_welcome footclient
-no_ _zml_should_welcome bash;  no_ _zml_should_welcome herdr-core
-TMUX=x no_ _zml_should_welcome foot; HERDR_ENV=1 no_ _zml_should_welcome foot
-touch "$_ZML_OFF"; no_ _zml_should_welcome foot       # _ZML_OFF in the temp dir
+```
+cmd	cp	cp <file> <copy>	copy a file	-r=folders too;-i=ask before overwriting;-v=show progress
+key	Ctrl+R	fzf	search past commands	-
 ```
 
-- [ ] **Step 2: Run** `bash terminal/tests/welcome.test.sh`. Expected: fails, `welcome.bash` missing.
-- [ ] **Step 3: Implement `terminal/welcome.bash`.** Read files with builtins; the only process started is one `stat -f -c '%a %b %S' /`. GB means GiB; round to one decimal for memory and down for disk. Parent comes from `/proc/$PPID/comm`. Two columns from 76 columns up. Exact copy, in reading order by column:
+Commands in this order, everyday ones first, with these parameters:
+`ls` -a -R; `cd` - ..; `cat` -n; `cp` -r -i -v; `mv` -i -n -v; `mkdir` -p -v; `rm` (description says "permanently") -r -i -f; `open`; `ff`; `lt`; `lsa`; `bat` -n -p; `less` -N -S; `head` -n; `tail` -n -f; `rg` -i -l -n; `grep` -i -r -n; `find` -name -type; `fd` -H -e; `rmdir`; `touch`; `ln` -s; `chmod` +x; `tar` -x -c -z -f -v; `zip` -r; `unzip` -l -d; `df` -h; `du` -s -h; `free` -h; `ps` -e -f; `kill` -9; `btop`; `fastfetch`; `man`; `tldr`; `history`; `clear`; `git` status add commit push pull; `lazygit`; `ssh` -p -i; `scp` -r -P; `curl` -o -O -L; `ping` -c; `ip` a; `systemctl` status start stop restart; `sudo`; `pacman` -S -Ss -Rs -Syu; `omarchy` update; `nvim`; `wc` -l -w; `sort` -n -r -u; `tips` on off; `hints` on off.
 
-| Left | | Right | |
-|---|---|---|---|
-| `ff` | find a file | `Ctrl+R` | search past commands |
-| `lt` | folder tree | `open .` | open this folder in Files |
-| `btop` | live system monitor | `tips` | all commands |
+Keys: `Tab` complete what you type; `Up` earlier commands; `Ctrl+R` (fzf) search past commands; `Ctrl+T` (fzf) find a file and insert its name; `Alt+C` (fzf) find a folder and go there; `Ctrl+C` stop the running command; `Ctrl+L` clear the screen; `Ctrl+U` delete before the cursor; `Super+C` copy; `Super+V` paste; `Ctrl++` bigger text; `Ctrl+-` smaller text; `Ctrl+0` normal text size; `Ctrl+Shift+R` search the text above; `Ctrl+Shift+O` open a link by its letters.
 
-  Labels: `Memory`, `Disk`, `CPU`, `Up`, three spaces between values, unreadable ones skipped. Labels and descriptions gray, commands bold blue, warnings bold yellow. A command is skipped when `type` can't find its first word; `Ctrl+R` needs `fzf`.
+- [ ] **Step 1:** Write the file. **Step 2:** `bash terminal/tests/commands.test.sh` prints `all passed`.
 
-- [ ] **Step 4: Run the tests.** Expected: every line `ok`, exit 0.
-- [ ] **Step 5: Commit** `Terminal: system line and welcome`.
+### Task 2: Welcome
 
-### Task 2: `tips`
+**Files:** Create `terminal/welcome.bash` (functions only, prints nothing when sourced). Test: `terminal/tests/welcome.test.sh`
 
-**Files:** Create `terminal/tips.tsv`; modify `terminal/welcome.bash`, `terminal/tests/welcome.test.sh`
+Readings set `REPLY` (text, empty if unreadable) and `REPLY_WARN` (0 or 1), and read files with builtins:
+- `_zml_mem [file=/proc/meminfo]`: `5.3 / 15.5 GB`, used = MemTotal - MemAvailable, GB = 1024^3, rounded to one decimal; warns above 85 %.
+- `_zml_disk <available_blocks> <total_blocks> <block_size>`: `199 GB free`, rounded down; warns under 10 %.
+- `_zml_temp [root=/sys/class/hwmon]`: `50°C` from `temp1_input` of the first sensor named `coretemp`, `k10temp`, `zenpower` or `cpu_thermal`; warns from 85.
+- `_zml_up [file=/proc/uptime]`: `15m`, `2h 14m`, `2d 3h`.
 
-**Interfaces:**
-- Consumes: `_ZML_OFF`.
-- Produces: `tips [on|off]`; `_zml_tips_rows` prints the available `tips.tsv` rows; `_zml_prefill <text>`.
-- `tips.tsv` columns, tab-separated: text, kind (`cmd` or `key`), required command (or `-`), description. Found next to `welcome.bash` through `BASH_SOURCE`.
+And:
+- `_zml_system_line`: `Memory ...   Disk ...   CPU ...   Up ...`; disk from `stat -f -c '%a %b %S' /`; empty readings skipped; labels gray, warned values bold yellow.
+- `_zml_commands <columns>`: rows `ff` find a file | `Ctrl+R` search past commands; `lt` folder tree | `open .` open this folder in Files; `btop` live system monitor | `tips` all commands. Two columns from 76 columns up, else one; empty width means 80. Cut lines to the width. Commands bold blue, text gray. Skip one whose first word `type` can't find (`Ctrl+R` needs `fzf`).
+- `_zml_in_foot [parent=name from /proc/$PPID/comm]`: true if `ZML_TERMINAL_FORCE` is set; false if `TMUX` or `HERDR_ENV` is set; else true for `foot` or `footclient`.
+- `_zml_welcome`: nothing if the off marker exists or not in foot; else system line, blank line, commands for `$COLUMNS`, blank line.
 
-- [ ] **Step 1: Write the failing tests**
+- [ ] **Step 1:** Implement. **Step 2:** `bash terminal/tests/welcome.test.sh` prints `all passed`.
+
+### Task 3: Hint text
+
+**Files:** Create `terminal/hints.bash`. Test: `terminal/tests/hints-text.test.sh`
+
+**Interfaces (produces):**
+- `_zml_load_commands <file>`: fills `_ZML_NAMES` (file order, `cmd` rows that `type` finds), `_ZML_USAGE`, `_ZML_DESC`, `_ZML_PARAMS` (associative, by name), `_ZML_KEYS` (names of `key` rows whose needed program is found or `-`), `_ZML_KEY_DESC`.
+- `_zml_hint <line> <columns>`: fills `_ZML_HINT` (plain) and `_ZML_HINT_ANSI` (same lines, colored).
+
+Rules:
+- Use the text after the last `|`, `;` or `&`, without leading spaces and a leading `sudo ` (`sudo` alone is a command).
+- Word without a space after it: exact name, else up to 3 names that start with it. Word followed by a space: exact name only. Nothing otherwise. Compare as plain text, never as a pattern.
+- Exact: line 1 `usage   description`; then parameters as `flag text`, joined with three spaces, wrapped between parameters, 2 lines at most. Prefix: one `usage   description` line each.
+- Every line shorter than `columns`, cut if needed.
+- Colors: usage bold blue, rest gray. A parameter's flag is bold blue only if already typed, as its own word or inside a group of short ones (`-ri` has `-r` and `-i`).
+- No subshells or programs.
+
+- [ ] **Step 1:** Implement. **Step 2:** `bash terminal/tests/hints-text.test.sh` prints `all passed`.
+
+### Task 4: Hints on screen
+
+**Files:** Modify `terminal/hints.bash`; create `terminal/init.bash`. Test: `terminal/tests/hints-screen.test.sh`; `hints-text.test.sh` still passes.
+
+**Interfaces:** Consumes `_zml_hint`, `_zml_load_commands`, `_zml_welcome`, `_zml_in_foot`. Produces `_zml_hints_on`, `_zml_hints_off`, and the command `hints [on|off]` (sets the marker and takes effect at once; anything else prints `Usage: hints [on|off]` and returns 1).
+
+`init.bash`: find its folder through `BASH_SOURCE`; source `welcome.bash`, `hints.bash`, and `tips.bash` if present; load `commands.tsv`; if in foot, turn hints on unless marked off or `set -o vi` is active, then call `_zml_welcome`.
+
+This drawing method was proven in a spike; keep it, with the names changed and `_zml_hint` for the text:
 
 ```bash
-eq "$(awk -F'\t' 'NF!=4 || $2!~/^(cmd|key)$/' terminal/tips.tsv)" ""
-eq "$(cut -f1 terminal/tips.tsv | sort | uniq -d)" ""
-eq "$(grep -ciE 'claude|codex|opencode|\bcx\b' terminal/tips.tsv)" 0
-has "$(grep '^rm ' terminal/tips.tsv)" "permanently"
-tips off; yes_ test -e "$_ZML_OFF"; tips on; no_ test -e "$_ZML_OFF"
-has "$(PATH= tips)" "mkdir"                           # no fzf: plain list
-no_ tips nonsense                                     # prints "Usage: tips [on|off]"
+_pw(){ # width of the last prompt line, without the \[ \] parts; run from PROMPT_COMMAND
+  local p=${PS1@P}; p=${p##*$'\n'}
+  while [[ $p == *$'\001'*$'\002'* ]]; do p=${p%%$'\001'*}${p#*$'\002'}; done; _ZML_PW=${#p}; }
+_draw(){ # inside bind -x the cursor is on the first row of the input line
+  _text "$READLINE_LINE"; local n=${#_ZML_HINT[@]} down i out=''
+  down=$(( (_ZML_PW+${#READLINE_LINE})/COLUMNS ))         # extra rows the line wraps onto
+  (( LINES < down+n+2 )) && n=0                           # no room
+  for ((i=0;i<down+n;i++)); do out+=$'\eD'; done          # make room, scrolling at the bottom
+  (( down+n )) && out+=$'\e['$((down+n))A
+  out+=$'\e7\r\e[J'; (( down )) && out+=$'\e['${down}B
+  for ((i=0;i<n;i++)); do out+=$'\e[B\r'${_ZML_HINT_ANSI[i]}; done
+  printf '%s\e8' "$out" >/dev/tty; }
+# Tab and Up/Down must be native when repeated, or they lose their place. The first press
+# clears the hint and gives the keys back; typing arms them again.
+_arm(){ bind '"\t": "\C-x1\C-x2"'; bind '"\e[A": "\C-x1\C-x3"'; bind '"\e[B": "\C-x1\C-x4"'; _ARMED=1; }
+_disarm(){ printf '\e7\r\e[J\e8' >/dev/tty; bind 'TAB: menu-complete'; bind '"\e[A": history-search-backward'; bind '"\e[B": history-search-forward'; _ARMED=0; }
+bind -x '"\C-x1": _disarm'; bind '"\C-x2": menu-complete'; bind '"\C-x3": history-search-backward'; bind '"\C-x4": history-search-forward'
+# Editing keys: run the native action, then redraw.
+bind '"\C-x5": unix-line-discard'; bind -x '"\C-x6": _draw'; bind '"\C-u": "\C-x5\C-x6"'
+# Clear the hint when a command runs, and before every new prompt (covers Ctrl+C).
+PS0='\e[J'"$PS0"; PROMPT_COMMAND+=$'\n'"printf '\\e[J'; _pw"
 ```
 
-  And a pty test (`python3 -I`, standard library `pty`) that starts `bash --norc -i`, sources the file, runs `_zml_prefill 'rm "my file" \x $HOME'`, answers the terminal query `ESC[5n` with `ESC[0n`, and checks that the line shows `rm "my file" \x $HOME` and nothing ran.
+- Bind every printable ASCII character, space included; `"` and `\` need escaping in `bind`. Inserting goes at `READLINE_POINT`.
+- Backspace (`\C-?`, `\C-h`) deletes before the cursor and redraws. Ctrl+W, Ctrl+K and Delete (`\e[3~`) like Ctrl+U.
+- `_zml_hints_off` gives every key back (`self-insert`, `backward-delete-char`...) and undoes the PS0 and PROMPT_COMMAND changes. Turning on twice must not add them twice.
 
-- [ ] **Step 2: Run the tests.** Expected: the new ones fail.
-- [ ] **Step 3: Write `tips.tsv`** with these rows; try each once on this machine first:
+- [ ] **Step 1:** Implement. **Step 2:** both hint tests print `all passed`.
 
-| Text | Kind | Needs | Description |
-|---|---|---|---|
-| `ls` | cmd | - | list the files in this folder |
-| `lsa` | cmd | eza | list files, hidden ones too |
-| `lt` | cmd | eza | show folders as a tree |
-| `cd name` | cmd | - | go to a folder; part of the name is enough once visited |
-| `cd` | cmd | - | go to your home folder |
-| `cd -` | cmd | - | go back to the previous folder |
-| `..` | cmd | - | go up one folder |
-| `open .` | cmd | xdg-open | open this folder in Files |
-| `open file` | cmd | xdg-open | open a file in its app, like a double-click |
-| `ff` | cmd | fzf | find a file and preview it |
-| `bat file` | cmd | bat | show a file with colors; q closes it |
-| `rg text` | cmd | rg | search for text inside files |
-| `mkdir name` | cmd | - | make a new folder |
-| `cp file copy` | cmd | - | copy a file |
-| `cp -r folder copy` | cmd | - | copy a folder |
-| `mv file new` | cmd | - | move or rename a file or folder |
-| `rm file` | cmd | - | delete a file permanently (no trash) |
-| `btop` | cmd | btop | live system monitor; q closes it |
-| `fastfetch` | cmd | fastfetch | details about this computer |
-| `df -h /` | cmd | - | disk space used and free |
-| `lazygit` | cmd | lazygit | git in panels; q closes it |
-| `tldr tar` | cmd | tldr | short examples for any command |
-| `omarchy update` | cmd | omarchy | update Omarchy and the system |
-| `tips off` | cmd | - | hide the welcome (tips on brings it back) |
-| `Tab` | key | - | complete what you're typing |
-| `Up` | key | - | bring back earlier commands |
-| `Ctrl+R` | key | fzf | search past commands |
-| `Ctrl+T` | key | fzf | find a file and insert its name |
-| `Alt+C` | key | fzf | find a folder by name and go there |
-| `Ctrl+C` | key | - | stop the running command |
-| `Ctrl+L` | key | - | clear the screen |
-| `Ctrl+U` | key | - | delete everything before the cursor |
-| `Super+C / Super+V` | key | - | copy / paste |
-| `Ctrl++ / Ctrl+-` | key | - | bigger / smaller text |
-| `Ctrl+0` | key | - | normal text size |
-| `Ctrl+Shift+R` | key | foot | search the text above |
-| `Ctrl+Shift+O` | key | foot | open a link by typing its letters |
+### Task 5: `tips`
 
-- [ ] **Step 4: Implement.** fzf inline (`--height=~60% --reverse --no-sort --prompt='Search: '`), matching text and description, footer `Enter: put it on the prompt (doesn't run it)   Esc: close`, palette colors. A `cmd` goes to `_zml_prefill`; a `key` or Esc does nothing and returns 0. `_zml_prefill` was proven in a spike, and its method isn't obvious:
+**Files:** Create `terminal/tips.bash`. Test: `terminal/tests/tips.test.sh`
+
+- `tips on|off`: the welcome marker. Anything else: `Usage: tips [on|off]`, return 1.
+- `tips`: rows `usage   description` for commands, `key   description` for keys, aligned. Without `fzf`, print them. With it: `--height=~60% --reverse --no-sort --prompt='Search: '`, footer `Enter: put it on the prompt (doesn't run it)   Esc: close`. Carry the kind and name in hidden columns (`--with-nth`), search what is shown.
+- Enter on a command: `_zml_prefill <name>`. On a key, or Esc: nothing, return 0.
 
 ```bash
-_zml_prefill() {   # the terminal answers ESC[5n with ESC[0n, which readline maps to our widget
+_zml_prefill() {   # the terminal answers ESC[5n with ESC[0n, which readline maps to our function
   _ZML_PREFILL=$1
-  bind -x '"\C-x\C-z": READLINE_LINE=$_ZML_PREFILL; READLINE_POINT=${#_ZML_PREFILL}'
-  bind '"\e[0n": "\C-x\C-z"'
+  bind -x '"\C-x7": _zml_prefill_now'   # sets READLINE_LINE and READLINE_POINT, then draws the hint if on
+  bind '"\e[0n": "\C-x7"'
   printf '\e[5n'
 }
 ```
 
-- [ ] **Step 5: Run the tests.** Expected: all `ok`.
-- [ ] **Step 6: Commit** `Terminal: searchable tips`.
+- [ ] **Step 1:** Implement. **Step 2:** `bash terminal/tests/tips.test.sh` prints `all passed`.
 
-### Task 3: Install, uninstall, docs
+### Task 6: Install and uninstall
 
-**Files:** Create `terminal/bashrc.block`, `terminal/tests/install.test.sh`; modify `install.sh`, `uninstall.sh`, `README.md`, `docs/devlog.md`
-
-**Interfaces:** Consumes `welcome.bash`, `tips.tsv`. Produces flag `--no-terminal` (`SET_TERMINAL=0`), and in both scripts `BASHRC="$HOME/.bashrc"`.
+**Files:** Create `terminal/bashrc.block`; modify `install.sh`, `uninstall.sh`. Test: `terminal/tests/install.test.sh`
 
 `terminal/bashrc.block`, exactly:
 
 ```bash
 # >>> zml-cluj terminal >>>
 # Added by zml-cluj/install.sh; removed by zml-cluj/uninstall.sh.
-[[ $- == *i* && -r ~/.local/share/zml-cluj/terminal/welcome.bash ]] && source ~/.local/share/zml-cluj/terminal/welcome.bash
+[[ $- == *i* && -r ~/.local/share/zml-cluj/terminal/init.bash ]] && source ~/.local/share/zml-cluj/terminal/init.bash
 # <<< zml-cluj terminal <<<
 ```
 
-- [ ] **Step 1: Write the failing test.** `install.test.sh` extracts the section between `# --- Terminal ---` and the next `# --- ` heading from each script and runs it with `HOME` in a temp dir, `REPO` set and `DRY_RUN=0`. Checks:
-  - `.bashrc` holding `alias p=python` with no final newline: alias line intact, one block.
-  - Installing twice: still one block.
-  - `.bashrc` as a symlink: still a symlink, the target has the block, before and after uninstall.
-  - `DRY_RUN=1`: `.bashrc` unchanged, nothing copied.
-  - Uninstall: block, installed folder and the off marker are gone, `alias p=python` stays.
-- [ ] **Step 2: Run** `bash terminal/tests/install.test.sh`. Expected: fails, no such section.
-- [ ] **Step 3: Implement** a `# --- Terminal ---` section in both scripts, following the dock guard's pattern, with `sed -i --follow-symlinks`. Back up `.bashrc` as `$BACKUP/bashrc`. Uninstall only removes the block, so later edits to `.bashrc` survive. Add the flag to the header comment (and the line range `--help` prints) and the parser.
-- [ ] **Step 4: Run both test files.** Expected: all `ok`. Then `./install.sh --dry-run --no-terminal` and `./install.sh --help`: the first skips the section, the second lists the flag and ends at the same last line as before.
-- [ ] **Step 5: README:** a `Terminal` row in "What you get", the flag in "Options", `~/.bashrc` in the backup list, the uninstall sentence, and `terminal/` in the layout.
-- [ ] **Step 6: Commit** `Install the terminal welcome (--no-terminal to skip)`.
+- A section headed `# --- Terminal ---...` in each script, like the dock guard's: in `install.sh` right after the dock guard section, in `uninstall.sh` before the line `say "Restarting the Omarchy shell"`, closed by a next heading `# --- Shell restart ---...`.
+- Install, if `SET_TERMINAL` and not `DRY_RUN`: copy the four `.bash` files and `commands.tsv` to `$HOME/.local/share/zml-cluj/terminal/`; remove an old block with `sed -i --follow-symlinks`; append the new one on its own lines. Running twice leaves the file identical.
+- Uninstall: remove the block, the folder and both markers; fine when already gone.
+- `BASHRC="$HOME/.bashrc"` next to `BINDINGS=` in both; back it up as `$BACKUP/bashrc` with the others.
+- `--no-terminal` sets `SET_TERMINAL=0` (default 1): parser, header comment (`Skip the terminal hints, welcome and tips`), and the line range `--help` prints.
 
-### Task 4: Check it for real
+- [ ] **Step 1:** Implement. **Step 2:** `bash terminal/tests/install.test.sh` prints `all passed`.
 
-- [ ] **Step 1:** Run `./install.sh` in full (the user allows it on this machine).
-- [ ] **Step 2:** Time `bash -ic exit` ten times with and without the block. Expected: at most 30 ms apart.
-- [ ] **Step 3:** Open foot and take a `grim` screenshot; compare with `docs/superpowers/previews/2027-01-01-terminal-welcome.png`. Save it as `docs/superpowers/previews/2027-01-01-terminal-welcome-real.png`, only the foot window, nothing private in view.
-- [ ] **Step 4:** Give the user a click-list: open foot; `tips`, type `folder`, Enter on `mkdir name` (must not run); Esc; `tips off`, new window; `tips on`; a narrow window; tmux shows no welcome.
-- [ ] **Step 5:** Complete the devlog entry: what was built, commits, problems met and how they were solved, shots to film. Commit `Devlog: terminal welcome`.
+### Task 7: Check and write up (Claude)
+
+- [ ] Review the whole diff; run all tests; fix what's wrong.
+- [ ] `./install.sh` in full; shell start time with and without the block.
+- [ ] Look at it in foot: screenshot, and a click-list for the user, resizing included.
+- [ ] README (what you get, option, backup list, uninstall, layout) and the devlog entry.

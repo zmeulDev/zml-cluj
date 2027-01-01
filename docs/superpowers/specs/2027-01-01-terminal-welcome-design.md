@@ -1,6 +1,7 @@
-# Terminal welcome and `tips` (foot) - design
+# Terminal hints, welcome and `tips` (foot) - design
 
-Status: approved by the user on 2027-01-01, with universal commands only.
+Status: approved by the user on 2027-01-01, with universal commands only;
+hints while typing added and approved the same day.
 
 ## Intent and why
 Omarchy's terminal (foot) opens to an empty prompt and never says what it can
@@ -10,12 +11,16 @@ commands and the state of the computer each time it opens, and offer the full
 list on demand. It is for anyone on Omarchy, not one person's tools.
 
 ## Goals
+- **Hints while typing (the main part):** under the line you type, a few words
+  on what the command does and its most used parameters.
 - Every new foot window shows a system line and a few commands above the prompt.
 - `tips` opens a searchable list of everyday commands and shortcuts.
 - English text, installed by `install.sh` with the rest of zml-cluj.
 - Every change is recorded in `docs/devlog.md`, for a later YouTube video.
 
 ## Non-goals
+- New programs (ble.sh, inshellisense, another shell) or gray autosuggestions:
+  only foot, bash and what Omarchy ships.
 - Tabs, splits, a graphical settings window or another terminal.
 - Claude Code or any other AI tool, in the welcome or in `tips`: not everyone
   uses one.
@@ -29,7 +34,23 @@ list on demand. It is for anyone on Omarchy, not one person's tools.
   that start a program directly.
 - Running something by surprise: `tips` never executes a command.
 
-## What you see
+## Hints while typing
+
+    > c                                   > cp -r
+    cat <file>   show a file              cp <file> <copy>   copy a file
+    cd <folder>   go to a folder          -r folders too   -i ask first
+    cp <file> <copy>   copy a file
+
+- Part of a command: up to 3 commands that start that way. A whole command:
+  what it does and 3 to 5 parameters. A parameter already typed is highlighted.
+- After `|`, `;`, `&` or `sudo`, the hint is for the command that follows.
+- An unknown command shows nothing. Enter and Ctrl+C remove the hint.
+- It follows the window: at most 3 lines, cut to the width, redrawn at the new
+  size on the next key after a resize, and hidden when the window is too small.
+- Tab, the arrows and Ctrl+R work as before. `hints off` / `hints on`.
+- foot has no plugins, so this lives in bash, in foot windows only.
+
+## What you see on opening
 
     Memory 5.3 / 15.5 GB   Disk 200 GB free   CPU 50°C   Up 2h 14m
 
@@ -65,7 +86,15 @@ keyboard shortcut only closes the list. Esc closes it.
 3. A wrapper set as foot's shell: surely foot only, but tied to how Omarchy
    launches terminals, and `tips` would still need bash.
 
+For the hints: ble.sh has a ready info area, but it is a large extra program;
+inshellisense takes over the arrows and wraps the shell. Plain bash was tried
+in a throwaway spike and works, so nothing is installed.
+
 ## Decided by the user
+- Hints while typing, in very few words, in foot only and with no extra tools.
+- They must cope with the window being resized.
+- Claude writes the plan and the tests, the local model builds through `pi`,
+  Claude checks the result.
 - The rows show on every opening, plus a command for the full list.
 - Approach 1, with system data added.
 - Only universal commands: what every Omarchy install has, nothing tied to an
@@ -79,8 +108,8 @@ keyboard shortcut only closes the list. Esc closes it.
 - `--no-terminal` skips this in `install.sh`; `uninstall.sh` removes it.
   `~/.bashrc` is backed up first and gets one marked block, like the Hyprland
   files.
-- The user's local model may help draft or review text while this is built.
-  The feature itself doesn't depend on it, so it works for anyone.
+- One list feeds both the hints and `tips`. Enter in `tips` puts the command's
+  name on the prompt, and its hint shows at once.
 
 ## Left to the builder
 - File names and layout, and how the chosen command reaches the prompt.
