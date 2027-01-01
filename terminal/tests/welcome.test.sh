@@ -43,12 +43,15 @@ eq "just fits" "$(_zml_title 35 4.6.3 | plain | wc -l)" 3; eq "just doesn't" "$(
 # Folders
 D="$TMP/dirs"; mkdir -p "$D"/{Documents,Downloads,Games,Music,Pictures,Projects,Videos,Wallpapers,Work,.hidden}; touch "$D/file.txt"; ln -s "$TMP" "$D/Link"; rm "$D/Link"
 fold() { _zml_folders "$1" "${2:-$D}" | plain; }
-names() { fold "$@" | sed 's/[^ -~]//g' | tr -s ' ' | sed 's/^ //;s/ $//'; }
+names() { fold "$@" | LC_ALL=C sed 's/[^ -~]//g' | tr -s ' ' | sed 's/^ //;s/ $//'; }
 eq "folders, down then across" "$(names 80)" "Documents Games Pictures Videos Work
 Downloads Music Projects Wallpapers"
 eq "fewer columns" "$(names 50)" "Documents Music Videos
 Downloads Pictures Wallpapers
 Games Projects Work"
+cols_="$(fold 80)"; col() { local l; while IFS= read -r l; do [[ $l == *"$1"* ]] && { l=${l%%"$1"*}; echo ${#l}; }; done <<<"$cols_"; }
+eq "columns line up" "$(col Games) $(col Pictures) $(col Videos)" "$(col Music) $(col Projects) $(col Wallpapers)"
+eq "no spaces left at the end" "$(grep -c ' $' <<<"$cols_")" 0
 hasnt "no hidden ones" "$(fold 80)" "hidden"; hasnt "no files" "$(fold 80)" "file.txt"
 has "an icon" "$(fold 80)" $'\U000F024B Games'
 eq "too many: three rows" "$(fold 20 | wc -l)" 3; has "too many: the rest counted" "$(fold 20)" "+7 more"
@@ -87,7 +90,7 @@ cd "$D"
 w() { COLUMNS=$1 LINES=$2 _zml_welcome | plain; }
 full="$(w 100 40)"; for x in "╭─╮ ╭┬╮" "Memory " "Documents" "find a file"; do has "welcome has: $x" "$full" "$x"; done
 low="$(w 100 20)"; hasnt "low window: no big name" "$low" "╭─╮"; has "low window: plain name" "$low" "Omarchy"; has "low window: folders" "$low" "Documents"
-tiny="$(w 100 12)"; has "very low: values" "$tiny" "Memory "; hasnt "very low: no folders" "$tiny" "Documents"; hasnt "very low: no commands" "$tiny" "find a file"
+has "12 rows: commands still fit" "$(w 100 12)" "find a file"; tiny="$(w 100 8)"; has "very low: values" "$tiny" "Memory "; hasnt "very low: no folders" "$tiny" "Documents"; hasnt "very low: no commands" "$tiny" "find a file"
 eq "leaves room for the prompt" "$(( $(w 100 24 | wc -l) <= 21 && $(w 40 24 | wc -l) <= 21 && $(w 40 15 | wc -l) <= 12 ))" 1
 cd "$TMP/none_"; eq "no double blank lines" "$(w 100 40 | cat -s)" "$(w 100 40)"; cd "$TMP"
 touch "$XDG_STATE_HOME/zml-cluj/terminal-welcome-off"; eq "welcome off" "$(_zml_welcome)" ""

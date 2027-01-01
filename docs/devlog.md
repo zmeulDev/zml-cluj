@@ -4,6 +4,22 @@ What was built for Omarchy in zml-cluj, and why: raw material for a YouTube
 video. Newest first. Every change gets an entry: what, why, what to show on
 camera, commits.
 
+## 2027-01-01 - Terminal welcome: name, IP and folders
+- **Asked for:** the OS version, the local IP and the folders on opening, then
+  the OS name bigger, in ASCII style.
+- **Choosing the look:** the official Omarchy block logo was "too heavy"; five
+  light fonts were drawn next to each other and thin rounded lines won.
+- **Problems on the way:**
+  - Asking Omarchy for its version took 45 ms, and looking through all 984
+    installed packages 11 ms. Looking only for Omarchy's own takes 1 ms.
+  - Folder columns didn't line up and no test noticed; now one does.
+  - The local model reported a test that depended on the system language instead
+    of bending the code to it.
+- **To show on camera:** the heavy logo next to the thin one; open a terminal at
+  home, then Super+Enter from a project: the folders change.
+- **Before filming:** the local IP and folder names are on screen; `tips off`
+  hides them.
+
 ## 2027-01-01 - Terminal: hints while typing, welcome and `tips`
 - **Starting point:** "I open foot and... nothing." The terminal looked empty,
   but most of what was missing was already installed and just invisible.
