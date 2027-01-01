@@ -47,6 +47,7 @@ More: [app switcher over the full desktop](screenshots/app-switcher.jpg), [deskt
 | **Screen corners** | The top two corners of the screen rounded in black, like a MacBook display and the macOS menu bar, with Apple's continuous curve. Hidden when a window is full screen. |
 | **Window tiling** | Like macOS Sequoia: drag a window to the left or right edge for half the screen, to a corner for a quarter, to the top edge to fill the screen; an outline shows where it goes, at once if you hold Option (Alt). Ctrl+Alt shortcuts, and a Window menu when you click the app name in the menu bar. |
 | **Font** | [Inter](https://rsms.me/inter/), the open font closest to macOS's SF Pro, at macOS's 13px: apps, menus, popups, the menu bar app name and the clock. Terminals keep JetBrains Mono. |
+| **Terminal** | In foot, a few words under the line you type: what the command does and its most used parameters (`cp -r` shows "folders too"). New windows open with memory, disk, CPU temperature and uptime, plus six handy commands. `tips` searches the whole list; `tips off` and `hints off` turn each part off. Plain bash, nothing extra to install. |
 | **Cursor** | [apple_cursor](https://github.com/ful1e5/apple_cursor), an open-source cursor drawn after macOS's, at size 24. |
 | **GTK theme** | [WhiteSur](https://github.com/vinceliuice/WhiteSur-gtk-theme) for GTK windows and dialogs (Open/Save in Chrome, Disks…), light or dark with the Omarchy theme. Qt apps (Folio, Plain…), Flutter apps (LocalSend) and libadwaita apps (Papers) keep their own look. |
 | **Text size 13** | Makes the dock icons 39px (the dock's size follows the text size). |
@@ -87,9 +88,10 @@ cd zml-cluj
 | `--no-snap` | Leave out window tiling (the `zml.snap` plugin and its Ctrl+Alt shortcuts). |
 | `--no-frame` | Leave out the rounded screen corners (the `zml.frame` plugin). |
 | `--no-notification-center` | Leave out Notification Center (the `zml.notification-center` plugin); a click on the clock opens the calendar instead. |
+| `--no-terminal` | Leave out the terminal hints, the welcome and `tips`. |
 
 The installer backs up everything it changes first: `~/.config/omarchy/shell.json`,
-`~/.config/hypr/bindings.lua`, `looknfeel.lua` and `hyprland.lua`, any plugins with the same names, and your theme,
+`~/.config/hypr/bindings.lua`, `looknfeel.lua` and `hyprland.lua`, `~/.bashrc`, any plugins with the same names, and your theme,
 icon, layout, corner and text-size settings. The backup goes to
 `~/.local/state/zml-cluj/backup-<timestamp>/`, and `~/.local/state/zml-cluj/latest`
 points at the newest one. Running it again is safe.
@@ -203,7 +205,7 @@ After editing a plugin's files, run `omarchy restart shell` to load the change.
 ./uninstall.sh --keep-themes  # same, but keeps the two themes
 ```
 
-This removes the plugins, the icon set, the keybinding and mouse blocks and the MX Master gesture button rule (the solaar package stays installed). It then restores your previous `shell.json` (bar and dock), theme, icon set, window layout, corners and text size.
+This removes the plugins, the icon set, the keybinding, mouse and terminal blocks (your other changes to `~/.bashrc` stay) and the MX Master gesture button rule (the solaar package stays installed). It then restores your previous `shell.json` (bar and dock), theme, icon set, window layout, corners and text size.
 
 ## How it works, and known limits
 
@@ -234,6 +236,13 @@ hypr/dock-guard.lua          monitor.added block appended to ~/.config/hypr/auto
 hypr/dock-guard.sh           restarts the shell after unlock if the dock went missing
 hypr/looknfeel.lua           animation block appended to ~/.config/hypr/looknfeel.lua
 hypr/zml-perf.lua            lighter blur and Chrome floating from its first frame
+terminal/init.bash           loads the three parts below in foot windows
+terminal/welcome.bash        system line and commands shown when a window opens
+terminal/hints.bash          explains the command under the line you type
+terminal/tips.bash           the searchable list
+terminal/commands.tsv        the commands, parameters and shortcuts they show; add yours here
+terminal/bashrc.block        the block appended to ~/.bashrc
+terminal/tests/              run each *.test.sh with bash
 uwsm/20-zml-cluj-font        OMARCHY_MENU_FONT=Inter for the shell's menus and zml widgets
 uwsm/21-zml-cluj-cursor      XCURSOR_THEME=macOS for every app
 hypr/input.lua               mouse block appended to ~/.config/hypr/input.lua

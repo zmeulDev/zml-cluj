@@ -32,6 +32,12 @@ for t in "find a file" "search past commands" "folder tree" "open this folder in
 for w in 76 50 30 20; do
   eq "fits $w columns" "$(_zml_commands $w | plain | awk -v w=$w 'length($0)>w')" ""
 done
+eq "descriptions line up, left" "$(awk '{print index($0, $0 ~ /find a/ ? "find a" : $0 ~ /folder tree/ ? "folder tree" : "live system")}' <<<"$wide" | sort -u | wc -l)" 1
+eq "descriptions line up, right" "$(awk '{print index($0, $0 ~ /search past/ ? "search past" : $0 ~ /open this/ ? "open this" : "all commands")}' <<<"$wide" | sort -u | wc -l)" 1
+for w in 80 50 30 12; do
+  eq "system line fits $w columns" "$(_zml_system_line $w | plain | awk -v w=$w 'length($0)>w')" ""
+done
+has "narrow: memory goes last" "$(_zml_system_line 30 | plain)" "Memory "
 unset -f btop; hasnt "missing command left out" "$(PATH= ; _zml_commands 100)" "btop"
 yes_ "foot" _zml_in_foot foot; yes_ "footclient" _zml_in_foot footclient
 no_ "nested bash" _zml_in_foot bash; no_ "herdr" _zml_in_foot herdr-core
