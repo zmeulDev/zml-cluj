@@ -47,7 +47,7 @@ More: [app switcher over the full desktop](screenshots/app-switcher.jpg), [deskt
 | **Screen corners** | The top two corners of the screen rounded in black, like a MacBook display and the macOS menu bar, with Apple's continuous curve. Hidden when a window is full screen. |
 | **Window tiling** | Like macOS Sequoia: drag a window to the left or right edge for half the screen, to a corner for a quarter, to the top edge to fill the screen; an outline shows where it goes, at once if you hold Option (Alt). Ctrl+Alt shortcuts, and a Window menu when you click the app name in the menu bar. |
 | **Font** | [Inter](https://rsms.me/inter/), the open font closest to macOS's SF Pro, at macOS's 13px: apps, menus, popups, the menu bar app name and the clock. Terminals keep JetBrains Mono. |
-| **Terminal** | In foot, a few words under the line you type: what the command does and its most used parameters (`cp -r` shows "folders too"). New windows open with Omarchy's name and version in thin line art, the local IP, memory, disk, CPU temperature and uptime, the folders you're in, and six handy commands. `tips` searches the whole list; `tips off` and `hints off` turn each part off. Plain bash, nothing extra to install. |
+| **Terminal** | In foot, a few words under the line you type: what the command does and its most used parameters (`cp -r` shows "folders too"). While you type a path, the folders and files that can come next appear too: Tab or Down enters the list, arrows move, Enter opens, Esc closes. New windows open with Omarchy's name and version in thin line art, the local IP, memory, disk, CPU temperature and uptime, the folders you're in, and six handy commands. `tips` searches the whole list; `tips off` and `hints off` turn each part off. Plain bash, nothing extra to install. |
 | **Cursor** | [apple_cursor](https://github.com/ful1e5/apple_cursor), an open-source cursor drawn after macOS's, at size 24. |
 | **GTK theme** | [WhiteSur](https://github.com/vinceliuice/WhiteSur-gtk-theme) for GTK windows and dialogs (Open/Save in Chrome, Disks…), light or dark with the Omarchy theme. Qt apps (Folio, Plain…), Flutter apps (LocalSend) and libadwaita apps (Papers) keep their own look. |
 | **Text size 13** | Makes the dock icons 39px (the dock's size follows the text size). |
@@ -236,9 +236,10 @@ hypr/dock-guard.lua          monitor.added block appended to ~/.config/hypr/auto
 hypr/dock-guard.sh           restarts the shell after unlock if the dock went missing
 hypr/looknfeel.lua           animation block appended to ~/.config/hypr/looknfeel.lua
 hypr/zml-perf.lua            lighter blur and Chrome floating from its first frame
-terminal/init.bash           loads the three parts below in foot windows
+terminal/init.bash           loads the four parts below in foot windows
 terminal/welcome.bash        name, system values, folders and commands shown when a window opens
 terminal/hints.bash          explains the command under the line you type
+terminal/paths.bash          the folders and files listed while you type a path
 terminal/tips.bash           the searchable list
 terminal/commands.tsv        the commands, parameters and shortcuts they show; add yours here
 terminal/bashrc.block        the block appended to ~/.bashrc

@@ -3,7 +3,7 @@
 source "$(dirname "${BASH_SOURCE[0]}")/lib.bash"; source "$TERMINAL_DIR/tests/screen.bash"
 start 80 12
 type_ "cp"; eq "typed line intact" "$(current)" "\$ cp"; has "hint below" "$(below)" "cp <"
-type_ " -r a"; eq "line goes on" "$(current)" "\$ cp -r a"; has "hint stays" "$(below)" "-r "
+type_ " -r"; has "hint stays" "$(below)" "-r "; type_ " a"; eq "line goes on" "$(current)" "\$ cp -r a"
 key BSpace; eq "backspace" "$(current)" "\$ cp -r"
 type_ "b"; eq "backspace took one character, not the space" "$(current)" "\$ cp -r b"; key BSpace; key BSpace
 key Left; key Left; type_ "x"; eq "typing in the middle" "$(current)" "\$ cp x-r"
@@ -25,7 +25,7 @@ resize 110 16; type_ "c"; eq "wider: one hint" "$(screen | grep -c 'cp <')" 1; h
 key C-u; type_ "cp a/b-c"; key C-w; eq "Ctrl+W deletes back to the space" "$(current)" "\$ cp"; type_ "z"; eq "and keeps the space" "$(current)" "\$ cp z"
 key C-u; eq "clean after Ctrl+U" "$(below)" ""
 start 80 12; type_ "cp"; resize 24 12; type_ " "; eq "very narrow: one hint at most" "$(( $(screen | grep -c 'cp <') <= 1 ))" 1; eq "very narrow: line intact" "$(current)" "\$ cp"
-resize 80 3; type_ "a"; eq "too low: no hint" "$(below)" ""; eq "too low: line intact" "$(current)" "\$ cp a"
+resize 80 2; type_ "a"; eq "too low: no hint" "$(below)" ""; eq "too low: line intact" "$(current)" "\$ cp a"
 start 80 12; type_ "hints off"; key Enter; type_ "cp"; eq "hints off" "$(below)" ""; key C-u
 type_ "hints on"; key Enter; type_ "cp"; has "hints on" "$(below)" "cp <"; key C-u
 type_ "hints what"; key Enter; has "usage" "$(screen)" "Usage: hints [on|off]"

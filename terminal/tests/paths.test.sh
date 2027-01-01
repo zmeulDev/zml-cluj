@@ -15,6 +15,7 @@ L "full name, no slash: what's inside" "cd Documents" "Letters/ Taxes/"
 L "full name but others too: all" "cd Work" "Work/ Workspace/"
 L "home" "cd ~/.config/omarchy/" "themed/ themes/"; L "home, as in the screenshot" "cd $HOME/.config/omarchy" "themed/ themes/"
 L "hidden after the dot" "cd .c" ".cache/ .config/"; hasnt "hidden ones stay hidden" "$(find_ 'cp ')" ".secret"
+L "a dot alone: the hidden ones" "cd ." ".cache/ .config/"; has "two dots at the end" "$(find_ 'cd Documents/..')" "Music/"
 L "two dots" "cd Documents/../Do" "Documents/ Downloads/"; has "up one folder" "$(cd Documents; find_ 'cd ..')" "Music/"
 L "escaped space" 'cd My\ F' "My Files/"; L "second argument" "cp draft.txt Mu" "Music/"
 L "sudo" "sudo cat dr" "draft.txt"; L "after a pipe" "ls | cat dr" "draft.txt"; L "after &&" "ls && cd Mu" "Music/"
@@ -27,7 +28,7 @@ mkdir -p bad/$'a\e[31mb' bad/fine; L "control characters left out" "cd bad/" "fi
 line() { _zml_list_find "$1"; _zml_list_line "$2"; echo "$REPLY"; }
 eq "line" "$(line 'cd Do' 1)" "cd Downloads"; eq "line keeps ~" "$(line 'cd ~/.config/omarchy/th' 1)" "cd ~/.config/omarchy/themes"
 eq "line adds the missing slash" "$(line 'cd Documents' 0)" "cd Documents/Letters"; eq "line escapes" "$(line 'cd my' 0)" 'cd My\ Files'
-eq "line: dollar" "$(line 'cd a' 0)" 'cd a\$b'; eq "line: leading dash" "$(line 'cd ' 0)" "cd ./-dash"; eq "line: pipe kept" "$(line 'ls | cat dr' 0)" "ls | cat draft.txt"
+eq "line: dollar" "$(line 'cd a' 0)" 'cd a\$b'; cd_="$(find_ 'cd ')"; cd_="${cd_%%-dash*}"; eq "line: leading dash" "$(line 'cd ' "$(tr -cd / <<<"$cd_" | wc -c)")" "cd ./-dash"; eq "line: pipe kept" "$(line 'ls | cat dr' 0)" "ls | cat draft.txt"
 ( shopt -s failglob dotglob; find_ "cd zz"; find_ "cp "; shopt -q failglob && shopt -q dotglob && echo kept ) >"$TMP/o" 2>&1
 hasnt "your glob settings don't matter" "$(cat "$TMP/o")" "secret"; has "and are kept" "$(cat "$TMP/o")" "kept"; hasnt "no glob error" "$(cat "$TMP/o")" "no match"
 
@@ -39,6 +40,8 @@ eq "down, then across" "$(rows 'cd om/' 60 5 -1 | clean)" "branding extensions i
 defaults hooks plugins themes"
 eq "chosen: keys under it" "$(rows 'cd om/' 60 5 5 | clean | tail -1)" "Tab / arrows move Enter open Esc close"
 eq "chosen: one highlighted" "$(rows 'cd om/' 60 5 5 | grep -o $'\e\[1;34;7m[^\e]*' | clean)" "plugins"
+same() { rows 'cd om/' 60 5 "$1" | head -2 | plain; }
+eq "choosing moves nothing" "$(same 0)$(same 3)" "$(same -1)$(same -1)"
 mkdir -p many/folder{100..219}
 eq "many: five rows and a count" "$(rows 'cd many/' 80 5 -1 | wc -l)" 6; has "many: the rest counted" "$(rows 'cd many/' 80 5 -1 | tail -1 | clean)" "more"
 p="$(rows 'cd many/' 80 5 119 | clean)"; has "moving on shows the rest" "$p" "folder219"; has "and where you are" "$p" "120 of 120"; hasnt "first page gone" "$p" "folder100"
@@ -49,5 +52,8 @@ eq "low: fewer rows" "$(rows 'cd many/' 80 2 -1 | wc -l)" 3; eq "no room: nothin
 move() { _zml_list_find "cd om/"; _zml_list_rows 60 5 "$1"; _zml_list_move "$1" "$2"; echo "$REPLY"; }
 eq "next" "$(move 0 next)" 1; eq "next wraps" "$(move 7 next)" 0; eq "prev wraps" "$(move 0 prev)" 7; eq "down" "$(move 1 down)" 2; eq "up" "$(move 1 up)" 0; eq "up from the first: out of the list" "$(move 0 up)" -1
 eq "right" "$(move 1 right)" 3; eq "left" "$(move 3 left)" 1; eq "left edge" "$(move 1 left)" 1; eq "right edge" "$(move 7 right)" 7
+mkdir -p five/{a,b,c,d,e}; move5() { _zml_list_find "cd five/"; _zml_list_rows 18 5 "$1"; _zml_list_move "$1" right; echo "$_ZML_LIST_ROWS $REPLY"; }
+eq "right onto a missing cell: the last one" "$(move5 1) $(move5 3) $(move5 4)" "2 3 2 4 2 4"
+before_="$(compgen -v | sort)"; _zml_list_find "cp "; _zml_list_rows 80 5 1; _zml_list_line 1; eq "no stray variables" "$(comm -13 <(echo "$before_") <(compgen -v | sort) | grep -v '^REPLY$\|^_ZML_\|^BASH\|^PIPESTATUS\|^before_\|^_$' | tr '\n' ' ')" ""
 mkdir -p big; (cd big; touch f{1..3000}); s=${EPOCHREALTIME/./}; for i in 1 2 3 4 5; do _zml_list_find "cat big/f"; _zml_list_rows 100 5 -1; done; ms=$(( (${EPOCHREALTIME/./} - s) / 5000 )); (( ms < 80 )) && pass "3000 files: fast" || fail "3000 files: $ms ms per key"
 finish

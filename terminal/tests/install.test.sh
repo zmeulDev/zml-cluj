@@ -12,7 +12,7 @@ H="$TMP/a"; mkdir -p "$H/backup"; printf 'alias p=python' >"$H/.bashrc"
 run install.sh "$H" 1 1; eq "dry run changes nothing" "$(cat "$H/.bashrc")" "alias p=python"; no_ "dry run copies nothing" test -e "$H/.local/share/zml-cluj/terminal"
 run install.sh "$H" 0 0; eq "--no-terminal changes nothing" "$(cat "$H/.bashrc")" "alias p=python"
 run install.sh "$H" 0 1; eq "one block" "$(blocks "$H/.bashrc")" 1; eq "your line intact" "$(head -1 "$H/.bashrc")" "alias p=python"
-for f in init.bash welcome.bash hints.bash tips.bash commands.tsv; do yes_ "copied $f" test -r "$H/.local/share/zml-cluj/terminal/$f"; done
+for f in init.bash welcome.bash hints.bash paths.bash tips.bash commands.tsv; do yes_ "copied $f" test -r "$H/.local/share/zml-cluj/terminal/$f"; done
 no_ "tests aren't copied" test -e "$H/.local/share/zml-cluj/terminal/tests"
 before="$(cat "$H/.bashrc")"; run install.sh "$H" 0 1; eq "installing twice changes nothing" "$(cat "$H/.bashrc")" "$before"
 has "loads in an interactive shell" "$(HOME="$H" ZML_TERMINAL_FORCE=1 bash --rcfile "$H/.bashrc" -ic 'type -t tips hints' 2>/dev/null)" "function"

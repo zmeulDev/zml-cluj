@@ -2,6 +2,7 @@
 _ZML_DIR=${BASH_SOURCE[0]%/*}
 source "$_ZML_DIR/welcome.bash"
 source "$_ZML_DIR/hints.bash"
+source "$_ZML_DIR/paths.bash"
 [[ -r $_ZML_DIR/tips.bash ]] && source "$_ZML_DIR/tips.bash"
 _zml_load_commands "$_ZML_DIR/commands.tsv"
 if _zml_in_foot; then

@@ -4,6 +4,25 @@ What was built for Omarchy in zml-cluj, and why: raw material for a YouTube
 video. Newest first. Every change gets an entry: what, why, what to show on
 camera, commits.
 
+## 2027-01-01 - Terminal: folders appear while you type a path
+- **Asked for:** in `cd /home/.../omarchy`, see where you can go next.
+- **What:** the folders (and files, for commands that take files) show up under
+  the line, side by side. Tab or Down enters the list, arrows move, Enter opens,
+  Esc closes. Plain bash, no extra program.
+- **Chosen from a preview:** side by side, like the welcome; the other option
+  was one under the other.
+- **Problems on the way:**
+  - Enter has two jobs: take the folder, or run the command. It is a two-part
+    key whose first part decides what the second one does.
+  - All tests passed, yet reading the code found four bugs: columns shifting
+    when a folder was chosen, Right landing on the wrong one, `cd x/..` listing
+    the wrong folder, Tab completing twice. Each now has a test.
+  - The local model found a mistake in a test and said so instead of working
+    around it.
+- **Speed:** 2-5 ms per key; about 80 ms in a folder with 3500 files.
+- **To show on camera:** `cd ~/.config/omarchy`, Tab through the list, Enter to go
+  deeper, Enter again to go there. Then `cat ` to see files.
+
 ## 2027-01-01 - Terminal welcome: it follows the window
 - **Reported by the user, with screenshots:** after making the window smaller,
   the folder row was broken ("W / ork") or shifted to the right.

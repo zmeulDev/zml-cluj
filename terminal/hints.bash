@@ -146,7 +146,7 @@ _zml_hint() {
 # --- On screen ---
 # Typing keys run _zml_insert, which adds the character and draws the hint under the line.
 _ZML_HINTS_ON=0; _ZML_ARMED=0; _ZML_PW=0
-_ZML_PROMPT_HOOK=$'\n'"printf '\\e[J'; _zml_pw"
+_ZML_PROMPT_HOOK=$'\n'"printf '\\e[J'; _zml_list_reset; _zml_pw"
 
 _zml_pw() { # width of the last prompt line, without its \[ \] parts
   local p=${PS1@P}; p=${p##*$'\n'}
@@ -154,16 +154,28 @@ _zml_pw() { # width of the last prompt line, without its \[ \] parts
   _ZML_PW=${#p}
 }
 
-_zml_draw() { # inside bind -x the cursor is on the first row of the input line
-  local cols=${COLUMNS:-80} n down i out=''
+_zml_draw() { # [closed: without the list]; inside bind -x the cursor is on the first row of the input line
+  local cols=${COLUMNS:-80} high=${LINES:-24} n down i most out='' rows=()
+  _zml_list_is_chosen || _zml_list_keys_off
+  if (( _ZML_CHOSEN < 0 )); then
+    if [[ ${1:-} != closed ]] && (( READLINE_POINT == ${#READLINE_LINE} )); then _zml_list_find "$READLINE_LINE"; else _ZML_LIST=(); fi
+  fi
   _zml_hint "$READLINE_LINE" "$cols"; n=${#_ZML_HINT_ANSI[@]}
   down=$(( (_ZML_PW + ${#READLINE_LINE}) / cols ))    # extra rows the line wraps onto
-  (( ${LINES:-24} < down + n + 2 )) && n=0            # no room
+  if (( ${#_ZML_LIST[@]} )); then
+    [[ $READLINE_LINE == *' ' ]] || n=$(( n > 1 ? 1 : n ))    # a name is begun: only the usage
+    (( _ZML_CHOSEN >= 0 )) && n=0
+  fi
+  (( high < down + n + 2 )) && n=0            # no room
+  most=$(( high - down - n - 3 ))             # the prompt, the row under the list, one spare
+  _zml_list_rows "$cols" "$(( most > 5 ? 5 : most ))" "$_ZML_CHOSEN"
+  _ZML_DRAWN=''; (( _ZML_LIST_ROWS )) && _ZML_DRAWN=$READLINE_LINE
+  rows=("${_ZML_HINT_ANSI[@]:0:n}" "${_ZML_ROWS[@]}"); n=${#rows[@]}
   for (( i = 0; i < down + n; i++ )); do out+=$'\eD'; done    # make room, scrolling at the bottom
   (( down + n )) && out+=$'\e['$((down + n))A
   out+=$'\e7\r\e[J'
   (( down )) && out+=$'\e['${down}B
-  for (( i = 0; i < n; i++ )); do out+=$'\e[B\r'${_ZML_HINT_ANSI[i]}; done
+  for (( i = 0; i < n; i++ )); do out+=$'\e[B\r'${rows[i]}; done
   printf '%s\e8' "$out" >/dev/tty
 }
 
@@ -171,7 +183,7 @@ _zml_draw() { # inside bind -x the cursor is on the first row of the input line
 # clears the hint and gives the keys back; typing takes them again.
 _zml_arm() {
   (( _ZML_ARMED )) && return
-  bind '"\t": "\C-x\C-za\C-x\C-zb"'; bind '"\e[A": "\C-x\C-za\C-x\C-zc"'; bind '"\e[B": "\C-x\C-za\C-x\C-zd"'
+  bind '"\t": "\C-x\C-zt\C-x\C-zb"'; bind '"\e[A": "\C-x\C-za\C-x\C-zc"'; bind '"\e[B": "\C-x\C-zn\C-x\C-zd"'
   _ZML_ARMED=1
 }
 _zml_native_keys() {
@@ -207,6 +219,9 @@ _zml_hints_on() {
   _ZML_HINTS_ON=1
   # Private sequences: the editing keys below run a native action, then redraw.
   bind -x '"\C-x\C-za": _zml_disarm'; bind -x '"\C-x\C-zr": _zml_draw'
+  bind -x '"\C-x\C-zt": _zml_list_open "\C-x\C-zb" menu-complete'
+  bind -x '"\C-x\C-zn": _zml_list_open "\C-x\C-zd" history-search-forward'
+  bind -x '"\e": _zml_esc'; bind 'set keyseq-timeout 50'    # Esc alone; arrows start with it too
   bind '"\C-x\C-zb": menu-complete'; bind '"\C-x\C-zc": history-search-backward'; bind '"\C-x\C-zd": history-search-forward'
   bind '"\C-x\C-zu": unix-line-discard'; bind '"\C-x\C-zw": unix-word-rubout'
   bind '"\C-x\C-zk": kill-line'; bind '"\C-x\C-zx": delete-char'
@@ -222,7 +237,8 @@ _zml_hints_on() {
 
 _zml_hints_off() {
   (( _ZML_HINTS_ON )) || return 0
-  _ZML_HINTS_ON=0
+  _ZML_HINTS_ON=0; _zml_list_reset
+  bind -x '"\e": :'; bind 'set keyseq-timeout 500'
   _zml_native_keys
   bind '"\C-u": unix-line-discard'; bind '"\C-w": unix-word-rubout'; bind '"\C-k": kill-line'; bind '"\e[3~": delete-char'
   bind '"\C-?": backward-delete-char'; bind '"\C-h": backward-delete-char'
