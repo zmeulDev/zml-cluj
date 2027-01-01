@@ -129,6 +129,16 @@ BACKUP="$HOME/.local/state/zml-cluj/backup-$(date +%Y%m%d-%H%M%S)"
 
 say() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m!!\033[0m %s\n' "$*" >&2; }
+# The running bar and dock create the same blur files as these commands, and now
+# and then the two meet; a moment later it works.
+glassy() {
+  local try
+  for try in 1 2 3 4; do
+    omarchy "$1" background glassy >/dev/null 2>&1 && return
+    sleep 1
+  done
+  warn "could not make the $1 glassy; try later: omarchy $1 background glassy"
+}
 
 # --- Backups --------------------------------------------------------------------
 say "Backing up current settings to $BACKUP"
@@ -294,7 +304,7 @@ fi
 if (( SET_BAR )); then
   say "Arranging the top bar like a macOS menu bar"
   if (( ! DRY_RUN )); then
-    omarchy bar background glassy >/dev/null
+    glassy bar
     tmp="$(mktemp)"
     jq '
       def ids($xs): [$xs[] | .id];
@@ -314,7 +324,7 @@ fi
 say "Setting up the dock (bottom, glassy, always shown)"
 if (( ! DRY_RUN )); then
   omarchy dock position bottom
-  omarchy dock background glassy
+  glassy dock
   omarchy dock visibility always
 fi
 

@@ -12,6 +12,9 @@ camera, commits.
   the installer asked it to look again too late.
 - **Fix:** ask before turning on the first plugin. Checked on a clean home:
   the install goes through to the end.
+- **A second, rarer stop:** the installer and the running bar sometimes create the
+  same blur file at the same moment, and the install ended there. That step is now
+  tried again.
 - **To show on camera:** the plain desktop turning into the Mac-style one while
   the installer runs.
 
