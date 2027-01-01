@@ -76,6 +76,10 @@ list on demand. It is for anyone on Omarchy, not one person's tools.
 - A value that can't be read, or a command that isn't installed, is left out.
 - A narrow window wraps the values, uses fewer folder columns and one column of
   commands. A low window leaves out the big name, then folders and commands.
+- Folders keep to 80 columns, in line with the commands, and use the whole width
+  only when they wouldn't fit in three rows.
+- Until the first command runs, resizing the window lays the welcome out again
+  and keeps what you typed. After that, or after Ctrl+L, it is never redrawn.
 - `tips off` hides the welcome in new windows; `tips on` brings it back.
 
 `tips` opens the list in the fzf search already used by Ctrl+R. Typing filters

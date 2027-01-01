@@ -46,6 +46,8 @@ fold() { _zml_folders "$1" "${2:-$D}" | plain; }
 names() { fold "$@" | LC_ALL=C sed 's/[^ -~]//g' | tr -s ' ' | sed 's/^ //;s/ $//'; }
 eq "folders, down then across" "$(names 80)" "Documents Games Pictures Videos Work
 Downloads Music Projects Wallpapers"
+eq "a wide window keeps the same neat block" "$(names 200)" "$(names 80)"
+mkdir -p "$TMP/many"/folder{10..40}; eq "many folders use the whole width" "$(names 200 "$TMP/many" | grep -c more)" 0
 eq "fewer columns" "$(names 50)" "Documents Music Videos
 Downloads Pictures Wallpapers
 Games Projects Work"
