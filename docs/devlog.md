@@ -21,6 +21,14 @@ camera, commits.
 - **To show on camera:** the plain desktop turning into the Mac-style one while
   the installer runs.
 
+## 2027-01-01 - Terminal: no stray characters after `tips`
+- **Found while filming:** choosing a command in `tips` left `^[[0n` above it.
+- **Why:** to put the command on the prompt, the script asks the terminal a
+  question, and the answer came before bash was ready to read it, so it was printed.
+- **Fix:** the prompt itself asks, when bash is ready. The first fix (hiding what is
+  typed for a moment) left it hidden for the next command; a test caught it.
+- **To show on camera:** `tips`, type "folder", Enter.
+
 ## 2027-01-01 - WhatsApp in the menu bar (optional)
 - **Asked for:** install and configure OmaWhatsApp, then add it to the package.
 - **What:** `./install.sh --whatsapp` adds the plugin and builds the `wacli` it
