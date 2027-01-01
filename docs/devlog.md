@@ -4,6 +4,19 @@ What was built for Omarchy in zml-cluj, and why: raw material for a YouTube
 video. Newest first. Every change gets an entry: what, why, what to show on
 camera, commits.
 
+## 2027-01-01 - WhatsApp in the menu bar (optional)
+- **Asked for:** install and configure OmaWhatsApp, then add it to the package.
+- **What:** `./install.sh --whatsapp` adds the plugin and builds the `wacli` it
+  needs (47 seconds here, and the same file bit for bit each time). Not on by
+  default: it is someone else's code and an unofficial client.
+- **Problem:** the QR code never appeared, only a harmless warning about storage.
+  WhatsApp was refusing the plugin's `wacli` as outdated (405) and the app didn't
+  show it. The installer now asks for a QR code itself before finishing.
+- **Fix:** same source and patches, newer WhatsApp library, every version pinned.
+- **To show on camera:** Super+Space, OmaWhatsApp, a quick reply from the bar.
+  Use the plugin's demo (`omawhatsapp tui --demo`), not real chats or a real QR
+  code.
+
 ## 2027-01-01 - Terminal: folders appear while you type a path
 - **Asked for:** in `cd /home/.../omarchy`, see where you can go next.
 - **What:** the folders (and files, for commands that take files) show up under

@@ -23,6 +23,8 @@
 #   --no-notification-center
 #                         Skip Notification Center (zml.notification-center)
 #   --no-terminal         Skip the terminal hints, welcome and tips
+#   --whatsapp            Add OmaWhatsApp, an unofficial WhatsApp client, and
+#                         build the wacli it needs (needs sudo, a minute or so)
 #   --dry-run             Show the steps without changing anything
 #   -h, --help            Show this help
 #
@@ -48,6 +50,7 @@ SET_SNAP=1
 SET_FRAME=1
 SET_NC=1
 SET_TERMINAL=1
+WHATSAPP=0
 
 while (( $# )); do
   case "$1" in
@@ -66,8 +69,9 @@ while (( $# )); do
     --no-frame) SET_FRAME=0 ;;
     --no-notification-center) SET_NC=0 ;;
     --no-terminal) SET_TERMINAL=0 ;;
+    --whatsapp) WHATSAPP=1 ;;
     --dry-run) DRY_RUN=1 ;;
-    -h|--help) sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
   shift
@@ -425,6 +429,15 @@ if (( ! DRY_RUN )); then
   if (( SET_TEXT_SIZE )); then
     say "Text size 13 (dock icons 39px)"
     omarchy display text size 13
+  fi
+fi
+
+# --- WhatsApp ---------------------------------------------------------------------------------
+if (( WHATSAPP )); then
+  if (( DRY_RUN )); then
+    say "OmaWhatsApp and its wacli"
+  else
+    bash "$REPO/whatsapp/install.sh" || warn "WhatsApp was not set up; everything else goes on. Try again with whatsapp/install.sh"
   fi
 fi
 

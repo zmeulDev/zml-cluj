@@ -53,6 +53,7 @@ More: [app switcher over the full desktop](screenshots/app-switcher.jpg), [deskt
 | **Text size 13** | Makes the dock icons 39px (the dock's size follows the text size). |
 | **Mouse** | Adaptive pointer acceleration and click-to-focus, like macOS: a window comes forward only when you click it, while scrolling still goes to the window under the cursor. The cursor never jumps on its own. |
 | **MX Master 3S** (optional) | With `--mx-master`, the gesture button under the thumb works like in Logi Options+ on a Mac: click for the app switcher, hold and move for the app library, minimize, and the previous or next workspace (through Solaar). |
+| **WhatsApp** (optional) | With `--whatsapp`, [OmaWhatsApp](https://github.com/MoizIbnYousaf/Omarchy-Whatsapp) in the menu bar: chats, quick replies and notifications in your theme. An unofficial client; read [whatsapp/README.md](whatsapp/README.md) first. |
 | **Keybindings** | Super+Tab / Super+Shift+Tab open the app switcher, and the macOS shortcuts below work with Super as Cmd. Super+number workspace keys are removed. |
 
 ## Requirements
@@ -85,6 +86,7 @@ cd zml-cluj
 | `--no-cursor` | Keep your current cursor. |
 | `--no-gtk` | Keep your current GTK theme. |
 | `--mx-master` | Install Solaar and set up the Logitech MX Master 3S gesture button and gestures (see below). Asks for your password. |
+| `--whatsapp` | Add OmaWhatsApp and build the `wacli` it needs, one that WhatsApp accepts (a minute or so; asks for your password). |
 | `--no-snap` | Leave out window tiling (the `zml.snap` plugin and its Ctrl+Alt shortcuts). |
 | `--no-frame` | Leave out the rounded screen corners (the `zml.frame` plugin). |
 | `--no-notification-center` | Leave out Notification Center (the `zml.notification-center` plugin); a click on the clock opens the calendar instead. |
@@ -244,6 +246,7 @@ terminal/tips.bash           the searchable list
 terminal/commands.tsv        the commands, parameters and shortcuts they show; add yours here
 terminal/bashrc.block        the block appended to ~/.bashrc
 terminal/tests/              run each *.test.sh with bash
+whatsapp/                    OmaWhatsApp and the build of its wacli (--whatsapp)
 uwsm/20-zml-cluj-font        OMARCHY_MENU_FONT=Inter for the shell's menus and zml widgets
 uwsm/21-zml-cluj-cursor      XCURSOR_THEME=macOS for every app
 hypr/input.lua               mouse block appended to ~/.config/hypr/input.lua
@@ -256,6 +259,7 @@ solaar/mx-master.py          turns gesture mode on or off in Solaar's settings
 
 - **Wallpapers:** the default Glass Coast wallpaper (`themes/glass-coast/backgrounds/0-desert.jpg`) is the repository author's own photo. The others are photographs from [wallhaven.cc](https://wallhaven.cc). They aren't stored in this repository; the installer downloads them from the URLs in `themes/*/wallpapers.txt`. Their copyright stays with their authors.
 - **WhiteSur icons** are by vinceliuice ([WhiteSur-icon-theme](https://github.com/vinceliuice/WhiteSur-icon-theme), GPL-3.0). They are downloaded at install time, not stored here.
+- **OmaWhatsApp** is by MoizIbnYousaf ([Omarchy-Whatsapp](https://github.com/MoizIbnYousaf/Omarchy-Whatsapp), MIT) and **wacli** by [openclaw](https://github.com/openclaw/wacli) (MIT). Both are downloaded at install time, not stored here. Not affiliated with WhatsApp.
 - **Icon glyphs** come from Omarchy's own Papercraft icon set and are generated on your machine. The `zml.active-window` and `zml.clock` widgets are adapted from Omarchy's built-in ones. Both are Omarchy's work, under Omarchy's license.
 - Not affiliated with Apple. "macOS-style" only describes the look.
 "

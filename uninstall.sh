@@ -6,7 +6,8 @@
 # Restores the settings saved by the most recent install
 # (~/.local/state/zml-cluj/latest), removes the plugins, the Squircle icon set,
 # the keybinding and mouse blocks and the Solaar rule, and (unless
-# --keep-themes) the two themes. The solaar package itself stays installed.
+# --keep-themes) the two themes. The solaar package itself stays installed, and so does OmaWhatsApp
+# (--whatsapp), which holds your messages: see whatsapp/README.md to remove it.
 
 set -euo pipefail
 
