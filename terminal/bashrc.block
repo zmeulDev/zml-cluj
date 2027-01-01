@@ -1,0 +1,4 @@
+# >>> zml-cluj terminal >>>
+# Added by zml-cluj/install.sh; removed by zml-cluj/uninstall.sh.
+[[ $- == *i* && -r ~/.local/share/zml-cluj/terminal/init.bash ]] && source ~/.local/share/zml-cluj/terminal/init.bash
+# <<< zml-cluj terminal <<<

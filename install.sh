@@ -22,6 +22,7 @@
 #   --no-frame            Skip the rounded top screen corners (zml.frame)
 #   --no-notification-center
 #                         Skip Notification Center (zml.notification-center)
+#   --no-terminal         Skip the terminal hints, welcome and tips
 #   --dry-run             Show the steps without changing anything
 #   -h, --help            Show this help
 #
@@ -46,6 +47,7 @@ MX_MASTER=0
 SET_SNAP=1
 SET_FRAME=1
 SET_NC=1
+SET_TERMINAL=1
 
 while (( $# )); do
   case "$1" in
@@ -63,8 +65,9 @@ while (( $# )); do
     --no-snap) SET_SNAP=0 ;;
     --no-frame) SET_FRAME=0 ;;
     --no-notification-center) SET_NC=0 ;;
+    --no-terminal) SET_TERMINAL=0 ;;
     --dry-run) DRY_RUN=1 ;;
-    -h|--help) sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
   shift
@@ -109,6 +112,7 @@ fi
 CONFIG="$HOME/.config/omarchy"
 SHELL_JSON="$CONFIG/shell.json"
 BINDINGS="$HOME/.config/hypr/bindings.lua"
+BASHRC="$HOME/.bashrc"
 BACKUP="$HOME/.local/state/zml-cluj/backup-$(date +%Y%m%d-%H%M%S)"
 
 # --- Logging functions -----------------------------------------------------------------
@@ -128,6 +132,7 @@ if (( ! DRY_RUN )); then
   mkdir -p "$BACKUP"
   [[ -f $SHELL_JSON ]] && cp -a "$SHELL_JSON" "$BACKUP/shell.json"
   [[ -f $BINDINGS ]] && cp -a "$BINDINGS" "$BACKUP/bindings.lua"
+  [[ -f $BASHRC ]] && cp -pL "$BASHRC" "$BACKUP/bashrc"
   [[ -f $HOME/.config/hypr/looknfeel.lua ]] && cp -a "$HOME/.config/hypr/looknfeel.lua" "$BACKUP/looknfeel.lua"
   [[ -f $HOME/.config/hypr/hyprland.lua ]] && cp -a "$HOME/.config/hypr/hyprland.lua" "$BACKUP/hyprland.lua"
   [[ -f $HOME/.config/hypr/input.lua ]] && cp -a "$HOME/.config/hypr/input.lua" "$BACKUP/input.lua"
@@ -338,6 +343,26 @@ if (( ! DRY_RUN )); then
   touch "$AUTOSTART"
   sed -i '/^-- >>> zml-cluj dock >>>$/,/^-- <<< zml-cluj dock <<<$/d' "$AUTOSTART"
   printf '\n%s\n' "$(cat "$REPO/hypr/dock-guard.lua")" >>"$AUTOSTART"
+fi
+
+# --- Terminal ---------------------------------------------------------------------
+if (( SET_TERMINAL )); then
+  say "Terminal: hints while typing, welcome and tips"
+fi
+if (( SET_TERMINAL && ! DRY_RUN )); then
+  mkdir -p "$HOME/.local/share/zml-cluj/terminal"
+  for f in init.bash welcome.bash hints.bash tips.bash commands.tsv; do
+    install -m 644 "$REPO/terminal/$f" "$HOME/.local/share/zml-cluj/terminal/$f"
+  done
+  touch "$BASHRC"
+  # Only a whole block is removed: without its last line, sed would delete the rest of the file.
+  if grep -q '^# <<< zml-cluj terminal <<<$' "$BASHRC"; then
+    sed -i --follow-symlinks '/^# >>> zml-cluj terminal >>>$/,/^# <<< zml-cluj terminal <<<$/d' "$BASHRC"
+  else
+    sed -i --follow-symlinks '/zml-cluj.*terminal\|^# Added by zml-cluj/d' "$BASHRC"
+  fi
+  [[ -s $BASHRC && -n "$(tail -c 1 "$BASHRC")" ]] && printf '\n' >>"$BASHRC"
+  cat "$REPO/terminal/bashrc.block" >>"$BASHRC"
 fi
 
 # --- Animations and blur ---------------------------------------------------------------------

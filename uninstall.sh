@@ -18,6 +18,7 @@ say() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 CONFIG="$HOME/.config/omarchy"
 SHELL_JSON="$CONFIG/shell.json"
 BINDINGS="$HOME/.config/hypr/bindings.lua"
+BASHRC="$HOME/.bashrc"
 BACKUP="$HOME/.local/state/zml-cluj/latest"
 
 declare -A prev=()
@@ -140,6 +141,20 @@ if (( ! KEEP_THEMES )); then
   esac
 fi
 
+# --- Terminal ---------------------------------------------------------------------
+say "Removing the terminal hints, welcome and tips"
+if [[ -f $BASHRC ]]; then
+  # Only a whole block is removed: without its last line, sed would delete the rest of the file.
+  if grep -q '^# <<< zml-cluj terminal <<<$' "$BASHRC"; then
+    sed -i --follow-symlinks '/^# >>> zml-cluj terminal >>>$/,/^# <<< zml-cluj terminal <<<$/d' "$BASHRC"
+  else
+    sed -i --follow-symlinks '/zml-cluj.*terminal\|^# Added by zml-cluj/d' "$BASHRC"
+  fi
+fi
+rm -rf "$HOME/.local/share/zml-cluj/terminal"
+rm -f "${XDG_STATE_HOME:-$HOME/.local/state}/zml-cluj/terminal-welcome-off" "${XDG_STATE_HOME:-$HOME/.local/state}/zml-cluj/terminal-hints-off"
+
+# --- Shell restart -----------------------------------------------------------------
 say "Restarting the Omarchy shell"
 omarchy restart shell
 # zml.snap's drag sensor lives in Hyprland's Lua. The shell normally removes it
