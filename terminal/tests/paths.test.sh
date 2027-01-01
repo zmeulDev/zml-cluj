@@ -45,6 +45,10 @@ eq "choosing moves nothing" "$(same 0)$(same 3)" "$(same -1)$(same -1)"
 mkdir -p many/folder{100..219}
 eq "many: five rows and a count" "$(rows 'cd many/' 80 5 -1 | wc -l)" 6; has "many: the rest counted" "$(rows 'cd many/' 80 5 -1 | tail -1 | clean)" "more"
 p="$(rows 'cd many/' 80 5 119 | clean)"; has "moving on shows the rest" "$p" "folder219"; has "and where you are" "$p" "120 of 120"; hasnt "first page gone" "$p" "folder100"
+mkdir -p mixed/{app{10..69},a-really-long-folder-name-here}
+eq "one long name doesn't spread the rest" "$(rows 'cd mixed/' 130 5 -1 | head -1 | grep -o app | wc -l)" 7
+has "it is cut instead" "$(for i in 0 60; do rows 'cd mixed/' 130 5 $i; done)" "a-really-lo…"; _zml_list_find "cd mixed/a-r"; _zml_list_line 0; eq "but whole on the line" "$REPLY" "cd mixed/a-really-long-folder-name-here"
+mkdir -p few/{a,b,a-really-long-folder-name-here}; has "room for all: nothing cut" "$(rows 'cd few/' 130 5 -1)" "a-really-long-folder-name-here"
 mkdir -p long/averyveryveryveryveryveryveryverylongfoldername; has "long names cut" "$(rows 'cd long/' 80 5 -1)" "…"
 for w in 200 80 40 20 10; do for l in "cd om/" "cd many/" "cd long/" "cp "; do for s in -1 0; do rows "$l" $w 5 $s | plain | while IFS= read -r x; do (( ${#x} < w )) || echo "$w: $x"; done; done; done; done >"$TMP/over"; eq "fits every width" "$(cat "$TMP/over")" ""
 eq "low: fewer rows" "$(rows 'cd many/' 80 2 -1 | wc -l)" 3; eq "no room: nothing" "$(rows 'cd many/' 80 0 -1)" ""

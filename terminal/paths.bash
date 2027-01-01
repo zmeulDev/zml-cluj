@@ -62,13 +62,19 @@ _zml_list_line() { # index: REPLY = the line with that name on it
 
 # Lays the list out in _ZML_ROWS, down then across; in pages if it is too long.
 _zml_list_rows() { # columns max-rows chosen-index(-1: none)
-  local width=$1 most=$2 chosen=$3 count=${#_ZML_LIST[@]} max longest=0 i row name icon gap line w cols rows first last foot=''
+  local width=$1 most=$2 chosen=$3 count=${#_ZML_LIST[@]} max longest=0 i row name icon gap line w cols rows first last foot='' sizes=() seen=0
   _ZML_ROWS=(); _ZML_LIST_ROWS=0
   (( most > 0 && count > 0 )) || return 0
   max=$(( width - 3 < 30 ? width - 3 : 30 )); (( max < 1 )) && max=1
-  for name in "${_ZML_LIST[@]}"; do (( ${#name} > longest )) && longest=${#name}; done
-  (( longest > max )) && longest=$max
-  for w in $(( width < 80 ? width : 80 )) "$width"; do
+  for name in "${_ZML_LIST[@]}"; do (( sizes[${#name}]++ )); done    # how many of each length
+  for i in "${!sizes[@]}"; do longest=$i; done; (( longest > max )) && longest=$max
+  # Up to 80 columns, then the full width, then tighter: cut the longest tenth of the names.
+  for w in $(( width < 80 ? width : 80 )) "$width" tight; do
+    if [[ $w == tight ]]; then
+      w=$width
+      for (( i = 1; i < longest; i++ )); do (( seen += sizes[i] )); (( i >= 12 && seen * 10 >= count * 9 )) && break; done
+      longest=$i; max=$i
+    fi
     cols=$(( (w + 2) / (longest + 5) )); (( cols < 1 )) && cols=1
     rows=$(( (count + cols - 1) / cols )); (( rows <= most )) && break
   done

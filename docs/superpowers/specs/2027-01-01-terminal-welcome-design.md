@@ -149,7 +149,8 @@ in a throwaway spike and works, so nothing is installed.
   back what you typed. Typing goes on from the choice.
 - With a single match, Tab takes it at once.
 - Hidden ones appear only after typing the dot.
-- At most five rows; the rest is counted, and moving on shows it.
+- At most five rows; the rest is counted, and moving on shows it. When not
+  everything fits, the longest tenth of the names is cut so more columns fit.
 - Up searches the history as before, until you are in the list.
 - Approaches: side by side (picked by the user) or one under the other (easier
   for long names, but shows only a few). Foot only, no other programs.

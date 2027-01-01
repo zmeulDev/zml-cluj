@@ -19,6 +19,8 @@ camera, commits.
     the wrong folder, Tab completing twice. Each now has a test.
   - The local model found a mistake in a test and said so instead of working
     around it.
+- **Tighter columns (from the user's screenshot of `~/.config`):** one long name
+  spread every column. Now the longest tenth is cut when the list doesn't fit.
 - **Speed:** 2-5 ms per key; about 80 ms in a folder with 3500 files.
 - **To show on camera:** `cd ~/.config/omarchy`, Tab through the list, Enter to go
   deeper, Enter again to go there. Then `cat ` to see files.
