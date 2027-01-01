@@ -219,6 +219,8 @@ if (( ! DRY_RUN )); then
     cp -a "$plugin" "$CONFIG/plugins/$id"
     omarchy plugin validate "$CONFIG/plugins/$id"
   done
+  # On a fresh Omarchy the running shell doesn't know the new plugins until it looks again.
+  omarchy-shell -q shell rescanPlugins >/dev/null 2>&1 || true
   omarchy plugin enable zml.app-switcher
   omarchy plugin enable zml.dock-dots
   omarchy plugin enable zml.desktop-menu

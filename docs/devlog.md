@@ -4,6 +4,17 @@ What was built for Omarchy in zml-cluj, and why: raw material for a YouTube
 video. Newest first. Every change gets an entry: what, why, what to show on
 camera, commits.
 
+## 2027-01-01 - The installer works on a fresh Omarchy
+- **Found while filming:** on a clean demo desktop `./install.sh` stopped at
+  "plugin 'zml.app-switcher' is not known". On a computer where the plugins had
+  been installed once, it never showed.
+- **Why:** the running shell only knows the plugins it has already looked at, and
+  the installer asked it to look again too late.
+- **Fix:** ask before turning on the first plugin. Checked on a clean home:
+  the install goes through to the end.
+- **To show on camera:** the plain desktop turning into the Mac-style one while
+  the installer runs.
+
 ## 2027-01-01 - WhatsApp in the menu bar (optional)
 - **Asked for:** install and configure OmaWhatsApp, then add it to the package.
 - **What:** `./install.sh --whatsapp` adds the plugin and builds the `wacli` it
