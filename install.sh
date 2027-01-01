@@ -437,6 +437,10 @@ if (( ! DRY_RUN )); then
   if (( SET_FLOATING )); then
     say "Floating windows by default"
     omarchy hyprland workspace layout default floating
+    # Omarchy lets a workspace with open windows keep its old layout, and this one
+    # has at least the terminal that runs the installer.
+    [[ $(omarchy hyprland workspace layout current 2>/dev/null) == floating ]] ||
+      omarchy hyprland workspace layout toggle floating >/dev/null || warn "this workspace still tiles its windows; Super+L changes it"
   fi
   if (( SET_TEXT_SIZE )); then
     say "Text size 13 (dock icons 39px)"

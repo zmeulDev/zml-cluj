@@ -15,6 +15,9 @@ camera, commits.
 - **A second, rarer stop:** the installer and the running bar sometimes create the
   same blur file at the same moment, and the install ended there. That step is now
   tried again.
+- **And a quiet one:** windows still tiled after the install. Omarchy keeps the old
+  layout on a workspace with open windows, such as the one the installer runs in. That
+  workspace is now switched too.
 - **To show on camera:** the plain desktop turning into the Mac-style one while
   the installer runs.
 
