@@ -1,8 +1,15 @@
 # Devlog
 
-What was built for Omarchy in zml-cluj, and why: raw material for a YouTube
+What was built for Omarchy in zml-omarchy (zml-cluj until 2027-01-01), and why: raw material for a YouTube
 video. Newest first. Every change gets an entry: what, why, what to show on
 camera, commits.
+
+## 2027-01-01 - Renamed from zml-cluj to zml-omarchy
+- **What:** the repo, the state and share folders, the font and cursor files and the icon units are now called `zml-omarchy`. Plugin ids (`zml.snap` and so on) and `zml-perf.lua` stay.
+- **Why:** the new name says what it is for. Done before the video is published, so the
+  address shown in it is the final one.
+- **How:** `migrate.sh` moves old data and renames old config blocks in place, keeping everything else byte for byte. `./install.sh` runs it, and `./uninstall.sh` runs it too, so an old install can still be undone.
+- **To show on camera:** running `./install.sh` on an old install, and the new name in `~/.local/state/`.
 
 ## 2027-01-01 - App switcher: the chosen app gets the keyboard
 - **Found while filming:** opened with the MX Master button and confirmed with Enter,

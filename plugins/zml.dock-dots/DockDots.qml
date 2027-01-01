@@ -143,7 +143,7 @@ Item {
       readonly property int thickness: band + dot
       // Dot center measured from the strip's screen-edge side, and from its top/left.
       // The dock leaves only Style.spacing.sm between its icons' box and its
-      // shelf's edge. The zml-cluj icon sets draw every icon at 206 of 256 px
+      // shelf's edge. The zml-omarchy icon sets draw every icon at 206 of 256 px
       // (icons/make_whitesur.py), so the icons' visible edge sits a little
       // inside their box, and the dot is centered between it and the shelf's edge.
       readonly property int shelfInset: iconInset - Style.spacing.sm

@@ -34,11 +34,11 @@ yes_ "wacli installed" test -x "$H/.local/bin/wacli"; yes_ "with our versions" c
 has "sync moved to it" "$c" "app setup"; has "sync restarted only if running" "$c" "try-restart wacli-sync.service"; eq "build folder gone" "$(ls "$H/.cache")" ""; has "next step" "$out" "link your phone"
 : >"$H/calls"; out="$(run "$H")"; hasnt "again: no second build" "$(cat "$H/calls")" "go build"; has "and says so" "$out" "already built"; hasnt "again: plugin left alone" "$(cat "$H/calls")" "plugin add"; hasnt "again: sync left alone" "$(cat "$H/calls")" "systemctl"
 echo x >>"$H/.local/bin/wacli"; : >"$H/calls"; run "$H" >/dev/null; has "replaced by another wacli: built again" "$(cat "$H/calls")" "go build"
-echo "# changed" >>"$H/.config/omarchy/plugins/$ID/dependencies/wacli-send-queue.patch"; rm "$H/.local/share/zml-cluj/whatsapp/wacli.stamp"; : >"$H/calls"; out="$(run "$H")"; code=$?
+echo "# changed" >>"$H/.config/omarchy/plugins/$ID/dependencies/wacli-send-queue.patch"; rm "$H/.local/share/zml-omarchy/whatsapp/wacli.stamp"; : >"$H/calls"; out="$(run "$H")"; code=$?
 eq "changed patches: stops" "$code" 1; has "and points to the README" "$out" "Follow its README"; hasnt "and builds nothing" "$(cat "$H/calls")" "go build"
 H="$TMP/b"; mkdir -p "$H/.local/bin"; echo mine >"$H/.local/bin/wacli"; out="$(run "$H" "Client outdated (405)")"; code=$?
 eq "refused by WhatsApp: stops" "$code" 1; has "and says why" "$out" "405"; eq "your wacli untouched" "$(cat "$H/.local/bin/wacli")" "mine"; eq "build folder gone too" "$(ls "$H/.cache")" ""
-run "$H" >/dev/null; eq "your own wacli kept aside" "$(cat "$H/.local/bin/wacli.before-zml-cluj")" "mine"
+run "$H" >/dev/null; eq "your own wacli kept aside" "$(cat "$H/.local/bin/wacli.before-zml-omarchy")" "mine"
 has "help mentions it" "$(HOME="$TMP/c" bash "$REPO_DIR/install.sh" --help)" "--whatsapp"
 has "help is complete" "$(HOME="$TMP/c" bash "$REPO_DIR/install.sh" --help)" "--help"
 finish

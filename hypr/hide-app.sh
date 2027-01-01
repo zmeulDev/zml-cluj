@@ -1,5 +1,5 @@
 #!/bin/bash
-# zml-cluj: Super+H, like Cmd+H on macOS. Hides the focused app by minimizing
+# zml-omarchy: Super+H, like Cmd+H on macOS. Hides the focused app by minimizing
 # every one of its windows on the current workspace to the dock.
 
 read -r class workspace < <(hyprctl activewindow -j | jq -r '"\(.class // "") \(.workspace.id // "")"')

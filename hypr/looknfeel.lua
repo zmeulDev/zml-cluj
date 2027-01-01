@@ -1,4 +1,4 @@
--- >>> zml-cluj animations >>>
+-- >>> zml-omarchy animations >>>
 -- Snappier, macOS-like window animations (the lighter blur is in zml-perf.lua,
 -- loaded after the toggles). Speed is in tenths of a second (2.2 = 220 ms).
 hl.curve("macOut", { type = "bezier", points = { { 0.22, 1 }, { 0.36, 1 } } })
@@ -14,4 +14,4 @@ hl.animation({ leaf = "layersOut", enabled = true, speed = 1.0, bezier = "macOut
 -- Notification Center's glass cards blur what's behind them; the QML slides
 -- them in, so the compositor adds no animation of its own.
 hl.layer_rule({ match = { namespace = "^zml-notification-center$" }, blur = true, ignore_alpha = 0.3, no_anim = true })
--- <<< zml-cluj animations <<<
+-- <<< zml-omarchy animations <<<

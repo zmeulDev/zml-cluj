@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# zml-cluj: a macOS-style setup for Omarchy.
+# zml-omarchy: a macOS-style setup for Omarchy.
 # Installs the Glass Coast (and Clean Slate) themes, the Squircle icon set,
 # a macOS-style menu bar, a Super+Tab app switcher, open-app dots under the
 # dock, and the matching dock, window, mouse and keybinding settings.
@@ -29,11 +29,12 @@
 #   -h, --help            Show this help
 #
 # Everything it changes is backed up first to
-# ~/.local/state/zml-cluj/backup-<timestamp>/ (see uninstall.sh).
+# ~/.local/state/zml-omarchy/backup-<timestamp>/ (see uninstall.sh).
 
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$REPO/migrate.sh"
 THEME="glass-coast"
 SET_TEXT_SIZE=1
 SET_FLOATING=1
@@ -102,8 +103,12 @@ cleanup() {
 }
 trap cleanup EXIT
 
+if (( ! DRY_RUN )); then
+  migrate_data
+fi
+
 # Logging
-LOG_FILE="$HOME/.local/state/zml-cluj/install.log"
+LOG_FILE="$HOME/.local/state/zml-omarchy/install.log"
 mkdir -p "$(dirname "$LOG_FILE")"
 if (( ! DRY_RUN )); then
  exec > >(tee -a "$LOG_FILE") 2>&1
@@ -117,7 +122,7 @@ CONFIG="$HOME/.config/omarchy"
 SHELL_JSON="$CONFIG/shell.json"
 BINDINGS="$HOME/.config/hypr/bindings.lua"
 BASHRC="$HOME/.bashrc"
-BACKUP="$HOME/.local/state/zml-cluj/backup-$(date +%Y%m%d-%H%M%S)"
+BACKUP="$HOME/.local/state/zml-omarchy/backup-$(date +%Y%m%d-%H%M%S)"
 
 # --- Logging functions -----------------------------------------------------------------
 # Define say and warn before they are used.
@@ -162,7 +167,10 @@ if (( ! DRY_RUN )); then
     echo "document_font_name=$(gsettings get org.gnome.desktop.interface document-font-name 2>/dev/null || true)"
     echo "cursor_theme=$(gsettings get org.gnome.desktop.interface cursor-theme 2>/dev/null || true)"
   } >"$BACKUP/settings.env"
-  ln -sfn "$BACKUP" "$HOME/.local/state/zml-cluj/latest"
+  ln -sfn "$BACKUP" "$HOME/.local/state/zml-omarchy/latest"
+fi
+if (( ! DRY_RUN )); then
+  migrate_config "$REPO"
 fi
 
 # --- Themes ----------------------------------------------------------------------
@@ -255,7 +263,7 @@ if (( SET_FONT )); then
     gsettings set org.gnome.desktop.interface font-name 'Inter 9'
     gsettings set org.gnome.desktop.interface document-font-name 'Inter 9'
     mkdir -p "$HOME/.config/uwsm/env.d"
-    install -m 644 "$REPO/uwsm/20-zml-cluj-font" "$HOME/.config/uwsm/env.d/20-zml-cluj-font"
+    install -m 644 "$REPO/uwsm/20-zml-omarchy-font" "$HOME/.config/uwsm/env.d/20-zml-omarchy-font"
     hyprctl eval 'hl.env("OMARCHY_MENU_FONT", "Inter")' >/dev/null || true
   fi
 fi
@@ -274,7 +282,7 @@ if (( SET_CURSOR )); then
     gsettings set org.gnome.desktop.interface cursor-theme macOS
     gsettings set org.gnome.desktop.interface cursor-size 24
     mkdir -p "$HOME/.config/uwsm/env.d"
-    install -m 644 "$REPO/uwsm/21-zml-cluj-cursor" "$HOME/.config/uwsm/env.d/21-zml-cluj-cursor"
+    install -m 644 "$REPO/uwsm/21-zml-omarchy-cursor" "$HOME/.config/uwsm/env.d/21-zml-omarchy-cursor"
     hyprctl eval 'hl.env("XCURSOR_THEME", "macOS")' >/dev/null || true
     hyprctl setcursor macOS 24 >/dev/null || true
   fi
@@ -331,11 +339,11 @@ fi
 # --- Keybindings -------------------------------------------------------------------------
 say "Adding keybindings (Super+Tab app switcher, macOS shortcuts)"
 if (( ! DRY_RUN )); then
-  install -D -m 755 "$REPO/hypr/hide-app.sh" "$HOME/.local/share/zml-cluj/hide-app.sh"
+  install -D -m 755 "$REPO/hypr/hide-app.sh" "$HOME/.local/share/zml-omarchy/hide-app.sh"
   mkdir -p "$(dirname "$BINDINGS")"
   touch "$BINDINGS"
   # Replace an earlier copy of the block, then append the current one.
-  sed -i '/^-- >>> zml-cluj >>>$/,/^-- <<< zml-cluj <<<$/d' "$BINDINGS"
+  sed -i '/^-- >>> zml-omarchy >>>$/,/^-- <<< zml-omarchy <<<$/d' "$BINDINGS"
   if (( KEEP_WORKSPACE_KEYS )); then
     # Leave out the workspace unbinding loop.
     block="$(awk '/^-- No workspaces in use/{skip=1} skip && /^end$/{skip=0; next} !skip' "$REPO/hypr/bindings.lua")"
@@ -344,7 +352,7 @@ if (( ! DRY_RUN )); then
   fi
   printf '\n%s\n' "$block" >>"$BINDINGS"
   # macOS window tiling: Ctrl+Alt shortcuts for zml.snap (left out with --no-snap).
-  sed -i '/^-- >>> zml-cluj snap >>>$/,/^-- <<< zml-cluj snap <<<$/d' "$BINDINGS"
+  sed -i '/^-- >>> zml-omarchy snap >>>$/,/^-- <<< zml-omarchy snap <<<$/d' "$BINDINGS"
   if (( SET_SNAP )); then
     printf '\n%s\n' "$(cat "$REPO/hypr/snap-bindings.lua")" >>"$BINDINGS"
   fi
@@ -354,10 +362,10 @@ fi
 # The Omarchy shell can lose the dock when the monitor goes away and comes back.
 say "Dock guard: bring the dock back after the screen turns off"
 if (( ! DRY_RUN )); then
-  install -D -m 755 "$REPO/hypr/dock-guard.sh" "$HOME/.local/share/zml-cluj/dock-guard.sh"
+  install -D -m 755 "$REPO/hypr/dock-guard.sh" "$HOME/.local/share/zml-omarchy/dock-guard.sh"
   AUTOSTART="$HOME/.config/hypr/autostart.lua"
   touch "$AUTOSTART"
-  sed -i '/^-- >>> zml-cluj dock >>>$/,/^-- <<< zml-cluj dock <<<$/d' "$AUTOSTART"
+  sed -i '/^-- >>> zml-omarchy dock >>>$/,/^-- <<< zml-omarchy dock <<<$/d' "$AUTOSTART"
   printf '\n%s\n' "$(cat "$REPO/hypr/dock-guard.lua")" >>"$AUTOSTART"
 fi
 
@@ -366,16 +374,16 @@ if (( SET_TERMINAL )); then
   say "Terminal: hints while typing, welcome and tips"
 fi
 if (( SET_TERMINAL && ! DRY_RUN )); then
-  mkdir -p "$HOME/.local/share/zml-cluj/terminal"
+  mkdir -p "$HOME/.local/share/zml-omarchy/terminal"
   for f in init.bash welcome.bash hints.bash paths.bash tips.bash commands.tsv; do
-    install -m 644 "$REPO/terminal/$f" "$HOME/.local/share/zml-cluj/terminal/$f"
+    install -m 644 "$REPO/terminal/$f" "$HOME/.local/share/zml-omarchy/terminal/$f"
   done
   touch "$BASHRC"
   # Only a whole block is removed: without its last line, sed would delete the rest of the file.
-  if grep -q '^# <<< zml-cluj terminal <<<$' "$BASHRC"; then
-    sed -i --follow-symlinks '/^# >>> zml-cluj terminal >>>$/,/^# <<< zml-cluj terminal <<<$/d' "$BASHRC"
+  if grep -q '^# <<< zml-omarchy terminal <<<$' "$BASHRC"; then
+    sed -i --follow-symlinks '/^# >>> zml-omarchy terminal >>>$/,/^# <<< zml-omarchy terminal <<<$/d' "$BASHRC"
   else
-    sed -i --follow-symlinks '/zml-cluj.*terminal\|^# Added by zml-cluj/d' "$BASHRC"
+    sed -i --follow-symlinks '/zml-omarchy.*terminal\|^# Added by zml-omarchy/d' "$BASHRC"
   fi
   [[ -s $BASHRC && -n "$(tail -c 1 "$BASHRC")" ]] && printf '\n' >>"$BASHRC"
   cat "$REPO/terminal/bashrc.block" >>"$BASHRC"
@@ -386,13 +394,13 @@ say "Snappier window animations and lighter blur"
 if (( ! DRY_RUN )); then
   LOOKNFEEL="$HOME/.config/hypr/looknfeel.lua"
   touch "$LOOKNFEEL"
-  sed -i '/^-- >>> zml-cluj animations >>>$/,/^-- <<< zml-cluj animations <<<$/d' "$LOOKNFEEL"
+  sed -i '/^-- >>> zml-omarchy animations >>>$/,/^-- <<< zml-omarchy animations <<<$/d' "$LOOKNFEEL"
   printf '\n%s\n' "$(cat "$REPO/hypr/looknfeel.lua")" >>"$LOOKNFEEL"
   # The blur setting has to load after Omarchy's toggles, so it lives in its own
   # file required at the end of hyprland.lua.
   install -m 644 "$REPO/hypr/zml-perf.lua" "$HOME/.config/hypr/zml-perf.lua"
   if [[ -f $HOME/.config/hypr/hyprland.lua ]] && ! grep -q 'require("hypr.zml-perf")' "$HOME/.config/hypr/hyprland.lua"; then
-    printf '\n-- zml-cluj: lighter blur, after the toggles\nrequire("hypr.zml-perf")\n' >>"$HOME/.config/hypr/hyprland.lua"
+    printf '\n-- zml-omarchy: lighter blur, after the toggles\nrequire("hypr.zml-perf")\n' >>"$HOME/.config/hypr/hyprland.lua"
   fi
 fi
 
@@ -402,7 +410,7 @@ if (( SET_MOUSE )); then
   if (( ! DRY_RUN )); then
     INPUT="$HOME/.config/hypr/input.lua"
     touch "$INPUT"
-    sed -i '/^-- >>> zml-cluj mouse >>>$/,/^-- <<< zml-cluj mouse <<<$/d' "$INPUT"
+    sed -i '/^-- >>> zml-omarchy mouse >>>$/,/^-- <<< zml-omarchy mouse <<<$/d' "$INPUT"
     printf '\n%s\n' "$(cat "$REPO/hypr/input.lua")" >>"$INPUT"
   fi
 fi
@@ -418,7 +426,7 @@ if (( MX_MASTER )); then
     python3 -I "$REPO/solaar/mx-master.py" on
     AUTOSTART="$HOME/.config/hypr/autostart.lua"
     touch "$AUTOSTART"
-    sed -i '/^-- >>> zml-cluj solaar >>>$/,/^-- <<< zml-cluj solaar <<<$/d' "$AUTOSTART"
+    sed -i '/^-- >>> zml-omarchy solaar >>>$/,/^-- <<< zml-omarchy solaar <<<$/d' "$AUTOSTART"
     printf '\n%s\n' "$(cat "$REPO/hypr/autostart.lua")" >>"$AUTOSTART"
     setsid uwsm-app -- solaar --window=hide >/dev/null 2>&1 &
   fi

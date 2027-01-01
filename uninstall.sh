@@ -1,15 +1,19 @@
 #!/usr/bin/env bash
-# zml-cluj: undo install.sh.
+# zml-omarchy: undo install.sh.
 #
 # Usage: ./uninstall.sh [--keep-themes]
 #
 # Restores the settings saved by the most recent install
-# (~/.local/state/zml-cluj/latest), removes the plugins, the Squircle icon set,
+# (~/.local/state/zml-omarchy/latest), removes the plugins, the Squircle icon set,
 # the keybinding and mouse blocks and the Solaar rule, and (unless
 # --keep-themes) the two themes. The solaar package itself stays installed, and so does OmaWhatsApp
 # (--whatsapp), which holds your messages: see whatsapp/README.md to remove it.
 
 set -euo pipefail
+
+source "$(dirname "${BASH_SOURCE[0]}")/migrate.sh"
+migrate_data
+migrate_config "$(dirname "${BASH_SOURCE[0]}")"
 
 KEEP_THEMES=0
 [[ ${1:-} == "--keep-themes" ]] && KEEP_THEMES=1
@@ -20,7 +24,7 @@ CONFIG="$HOME/.config/omarchy"
 SHELL_JSON="$CONFIG/shell.json"
 BINDINGS="$HOME/.config/hypr/bindings.lua"
 BASHRC="$HOME/.bashrc"
-BACKUP="$HOME/.local/state/zml-cluj/latest"
+BACKUP="$HOME/.local/state/zml-omarchy/latest"
 
 declare -A prev=()
 if [[ -f $BACKUP/settings.env ]]; then
@@ -44,26 +48,26 @@ else
 fi
 
 say "Removing the keybinding block"
-[[ -f $BINDINGS ]] && sed -i '/^-- >>> zml-cluj >>>$/,/^-- <<< zml-cluj <<<$/d' "$BINDINGS"
-[[ -f $BINDINGS ]] && sed -i '/^-- >>> zml-cluj snap >>>$/,/^-- <<< zml-cluj snap <<<$/d' "$BINDINGS"
-rm -f "$HOME/.local/share/zml-cluj/hide-app.sh"
-rm -f "$HOME/.local/share/zml-cluj/dock-guard.sh"
-[[ -f $HOME/.config/hypr/autostart.lua ]] && sed -i '/^-- >>> zml-cluj dock >>>$/,/^-- <<< zml-cluj dock <<<$/d' "$HOME/.config/hypr/autostart.lua"
+[[ -f $BINDINGS ]] && sed -i '/^-- >>> zml-omarchy >>>$/,/^-- <<< zml-omarchy <<<$/d' "$BINDINGS"
+[[ -f $BINDINGS ]] && sed -i '/^-- >>> zml-omarchy snap >>>$/,/^-- <<< zml-omarchy snap <<<$/d' "$BINDINGS"
+rm -f "$HOME/.local/share/zml-omarchy/hide-app.sh"
+rm -f "$HOME/.local/share/zml-omarchy/dock-guard.sh"
+[[ -f $HOME/.config/hypr/autostart.lua ]] && sed -i '/^-- >>> zml-omarchy dock >>>$/,/^-- <<< zml-omarchy dock <<<$/d' "$HOME/.config/hypr/autostart.lua"
 
 say "Removing the animation and blur tweaks"
-[[ -f $HOME/.config/hypr/looknfeel.lua ]] && sed -i '/^-- >>> zml-cluj animations >>>$/,/^-- <<< zml-cluj animations <<<$/d' "$HOME/.config/hypr/looknfeel.lua"
-[[ -f $HOME/.config/hypr/hyprland.lua ]] && sed -i '/^-- zml-cluj: lighter blur, after the toggles$/d; /^require("hypr.zml-perf")$/d' "$HOME/.config/hypr/hyprland.lua"
+[[ -f $HOME/.config/hypr/looknfeel.lua ]] && sed -i '/^-- >>> zml-omarchy animations >>>$/,/^-- <<< zml-omarchy animations <<<$/d' "$HOME/.config/hypr/looknfeel.lua"
+[[ -f $HOME/.config/hypr/hyprland.lua ]] && sed -i '/^-- zml-omarchy: lighter blur, after the toggles$/d; /^require("hypr.zml-perf")$/d' "$HOME/.config/hypr/hyprland.lua"
 rm -f "$HOME/.config/hypr/zml-perf.lua"
 
 say "Removing the mouse settings"
-[[ -f $HOME/.config/hypr/input.lua ]] && sed -i '/^-- >>> zml-cluj mouse >>>$/,/^-- <<< zml-cluj mouse <<<$/d' "$HOME/.config/hypr/input.lua"
-if [[ -f $HOME/.config/hypr/autostart.lua ]] && grep -q '^-- >>> zml-cluj solaar >>>$' "$HOME/.config/hypr/autostart.lua"; then
+[[ -f $HOME/.config/hypr/input.lua ]] && sed -i '/^-- >>> zml-omarchy mouse >>>$/,/^-- <<< zml-omarchy mouse <<<$/d' "$HOME/.config/hypr/input.lua"
+if [[ -f $HOME/.config/hypr/autostart.lua ]] && grep -q '^-- >>> zml-omarchy solaar >>>$' "$HOME/.config/hypr/autostart.lua"; then
   say "Removing the MX Master 3S gesture button rules"
   pkill -f '^/usr/bin/python[0-9.]* /usr/bin/solaar' 2>/dev/null || true
-  sed -i '/^-- >>> zml-cluj solaar >>>$/,/^-- <<< zml-cluj solaar <<<$/d' "$HOME/.config/hypr/autostart.lua"
+  sed -i '/^-- >>> zml-omarchy solaar >>>$/,/^-- <<< zml-omarchy solaar <<<$/d' "$HOME/.config/hypr/autostart.lua"
   if [[ -f $BACKUP/solaar-rules.yaml ]]; then
     cp -a "$BACKUP/solaar-rules.yaml" "$HOME/.config/solaar/rules.yaml"
-  elif grep -q '^# zml-cluj:' "$HOME/.config/solaar/rules.yaml" 2>/dev/null; then
+  elif grep -q '^# zml-omarchy:' "$HOME/.config/solaar/rules.yaml" 2>/dev/null; then
     rm -f "$HOME/.config/solaar/rules.yaml"
   fi
   [[ -f $HOME/.config/solaar/config.yaml ]] && python3 -I "$(dirname "${BASH_SOURCE[0]}")/solaar/mx-master.py" off || true
@@ -71,9 +75,9 @@ if [[ -f $HOME/.config/hypr/autostart.lua ]] && grep -q '^-- >>> zml-cluj solaar
 fi
 hyprctl reload >/dev/null
 
-if [[ -f $HOME/.config/uwsm/env.d/20-zml-cluj-font ]]; then
+if [[ -f $HOME/.config/uwsm/env.d/20-zml-omarchy-font ]]; then
   say "Putting the interface font back"
-  rm -f "$HOME/.config/uwsm/env.d/20-zml-cluj-font"
+  rm -f "$HOME/.config/uwsm/env.d/20-zml-omarchy-font"
   hyprctl eval 'hl.env("OMARCHY_MENU_FONT", "")' >/dev/null || true
   for key in font-name document-font-name; do
     value="${prev[${key//-/_}]:-}"
@@ -82,9 +86,9 @@ if [[ -f $HOME/.config/uwsm/env.d/20-zml-cluj-font ]]; then
   done
 fi
 
-if [[ -f $HOME/.config/uwsm/env.d/21-zml-cluj-cursor ]]; then
+if [[ -f $HOME/.config/uwsm/env.d/21-zml-omarchy-cursor ]]; then
   say "Putting the cursor back"
-  rm -f "$HOME/.config/uwsm/env.d/21-zml-cluj-cursor"
+  rm -f "$HOME/.config/uwsm/env.d/21-zml-omarchy-cursor"
   cursor="${prev[cursor_theme]:-}"; cursor="${cursor//\'/}"
   [[ -n $cursor && $cursor != macOS ]] || cursor=default
   gsettings set org.gnome.desktop.interface cursor-theme "$cursor"
@@ -107,10 +111,10 @@ rm -rf "${CONFIG:?}/icons/squircle" "${CONFIG:?}/icons/whitesur"
 if [[ -f $CONFIG/hooks/theme-set.d/whitesur-icons.sh ]]; then
   say "Removing the WhiteSur icon theme"
   rm -f "$CONFIG/hooks/theme-set.d/whitesur-icons.sh"
-  systemctl --user disable --now zml-cluj-icons.path >/dev/null 2>&1 || true
-  rm -f "$HOME/.config/systemd/user/zml-cluj-icons.path" "$HOME/.config/systemd/user/zml-cluj-icons.service"
+  systemctl --user disable --now zml-omarchy-icons.path >/dev/null 2>&1 || true
+  rm -f "$HOME/.config/systemd/user/zml-omarchy-icons.path" "$HOME/.config/systemd/user/zml-omarchy-icons.service"
   systemctl --user daemon-reload
-  rm -f "$HOME/.local/share/zml-cluj/make_whitesur.py" "$HOME/.local/share/zml-cluj/refresh-icons.sh"
+  rm -f "$HOME/.local/share/zml-omarchy/make_whitesur.py" "$HOME/.local/share/zml-omarchy/refresh-icons.sh"
   rm -rf "$HOME/.local/share/icons/WhiteSur" "$HOME/.local/share/icons/WhiteSur-light" "$HOME/.local/share/icons/WhiteSur-dark"
   gsettings set org.gnome.desktop.interface icon-theme "Adwaita" 2>/dev/null || true
   command -v omarchy-theme-set-qt >/dev/null && omarchy-theme-set-qt || true
@@ -146,14 +150,14 @@ fi
 say "Removing the terminal hints, welcome and tips"
 if [[ -f $BASHRC ]]; then
   # Only a whole block is removed: without its last line, sed would delete the rest of the file.
-  if grep -q '^# <<< zml-cluj terminal <<<$' "$BASHRC"; then
-    sed -i --follow-symlinks '/^# >>> zml-cluj terminal >>>$/,/^# <<< zml-cluj terminal <<<$/d' "$BASHRC"
+  if grep -q '^# <<< zml-omarchy terminal <<<$' "$BASHRC"; then
+    sed -i --follow-symlinks '/^# >>> zml-omarchy terminal >>>$/,/^# <<< zml-omarchy terminal <<<$/d' "$BASHRC"
   else
-    sed -i --follow-symlinks '/zml-cluj.*terminal\|^# Added by zml-cluj/d' "$BASHRC"
+    sed -i --follow-symlinks '/zml-omarchy.*terminal\|^# Added by zml-omarchy/d' "$BASHRC"
   fi
 fi
-rm -rf "$HOME/.local/share/zml-cluj/terminal"
-rm -f "${XDG_STATE_HOME:-$HOME/.local/state}/zml-cluj/terminal-welcome-off" "${XDG_STATE_HOME:-$HOME/.local/state}/zml-cluj/terminal-hints-off"
+rm -rf "$HOME/.local/share/zml-omarchy/terminal"
+rm -f "${XDG_STATE_HOME:-$HOME/.local/state}/zml-omarchy/terminal-welcome-off" "${XDG_STATE_HOME:-$HOME/.local/state}/zml-omarchy/terminal-hints-off"
 
 # --- Shell restart -----------------------------------------------------------------
 say "Restarting the Omarchy shell"

@@ -130,7 +130,7 @@ BarWidget {
   onBarChanged: injectPanel()
   onSettingsChanged: injectPanel()
 
-  // zml-cluj: asks zml.notification-center to toggle; omarchy-shell exits
+  // zml-omarchy: asks zml.notification-center to toggle; omarchy-shell exits
   // non-zero when nothing serves that target, and the calendar opens instead.
   Process {
     id: notificationCenter
@@ -173,7 +173,7 @@ BarWidget {
     id: button
     anchors.fill: parent
     bar: root.bar
-    // zml-cluj: the menu font (Inter) instead of the bar's monospace, as macOS's menu bar clock.
+    // zml-omarchy: the menu font (Inter) instead of the bar's monospace, as macOS's menu bar clock.
     fontFamily: Style.font.menuFamily
     text: root.vertical ? "" : root.displayText
     labelVisible: !root.vertical
@@ -189,7 +189,7 @@ BarWidget {
     onPressed: function(b) {
       if (b === Qt.RightButton) root.cycleFormat()
       else if (b === Qt.MiddleButton) { if (root.bar) root.bar.run("omarchy-menu-timezone") }
-      // zml-cluj: as on macOS, the date and time open Notification Center;
+      // zml-omarchy: as on macOS, the date and time open Notification Center;
       // without it (not installed, or disabled) the calendar opens as before.
       else if (!notificationCenter.running) notificationCenter.running = true
     }

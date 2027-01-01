@@ -1,6 +1,6 @@
 %YAML 1.3
 ---
-# zml-cluj: the MX Master 3S gesture button (under the thumb), like Logi
+# zml-omarchy: the MX Master 3S gesture button (under the thumb), like Logi
 # Options+ on a Mac. Click opens the app switcher (click an app or press Enter
 # to switch, click the button again to move along, Esc cancels). Hold it and
 # move the mouse: up opens the app library, down minimizes the window to the

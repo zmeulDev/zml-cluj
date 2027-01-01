@@ -1,4 +1,4 @@
--- zml-cluj: loaded after Omarchy's toggles (which set the Glassy blur), so this wins.
+-- zml-omarchy: loaded after Omarchy's toggles (which set the Glassy blur), so this wins.
 -- One blur pass instead of two: looks nearly the same, about half the GPU cost.
 if hl.get_config("decoration.blur.enabled") then
   hl.config({ decoration = { blur = { passes = 1, size = 5 } } })

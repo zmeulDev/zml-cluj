@@ -1,4 +1,4 @@
--- >>> zml-cluj mouse >>>
+-- >>> zml-omarchy mouse >>>
 -- macOS-like mouse: classic scroll direction, adaptive pointer acceleration, and
 -- click-to-focus where scrolling still reaches the window under the cursor.
 -- The cursor never moves by itself: without no_warps, Hyprland warps it to the
@@ -13,4 +13,4 @@ hl.config({
     no_warps = true,
   },
 })
--- <<< zml-cluj mouse <<<
+-- <<< zml-omarchy mouse <<<

@@ -1,4 +1,4 @@
-# zml-cluj
+# zml-omarchy
 
 A macOS-style look and feel for [Omarchy](https://omarchy.org/): a light theme, flat squircle app icons, a menu-bar-style top bar, a Super+Tab app switcher, open-app dots under the dock, and floating windows.
 
@@ -65,8 +65,8 @@ More: [app switcher over the full desktop](screenshots/app-switcher.jpg), [deskt
 ## Installation
 
 ```bash
-git clone https://github.com/zmeulDev/zml-cluj.git
-cd zml-cluj
+git clone https://github.com/zmeulDev/zml-omarchy.git
+cd zml-omarchy
 ./install.sh
 ```
 
@@ -95,8 +95,12 @@ cd zml-cluj
 The installer backs up everything it changes first: `~/.config/omarchy/shell.json`,
 `~/.config/hypr/bindings.lua`, `looknfeel.lua` and `hyprland.lua`, `~/.bashrc`, any plugins with the same names, and your theme,
 icon, layout, corner and text-size settings. The backup goes to
-`~/.local/state/zml-cluj/backup-<timestamp>/`, and `~/.local/state/zml-cluj/latest`
+`~/.local/state/zml-omarchy/backup-<timestamp>/`, and `~/.local/state/zml-omarchy/latest`
 points at the newest one. Running it again is safe.
+
+## Renamed from zml-cluj
+
+This repo was called `zml-cluj` until 2027-01-01. Old GitHub links redirect to the new name. Running `./install.sh` once moves an old install to the new name: data, config blocks, font and cursor files and the icon units are renamed, and nothing else is changed.
 
 ---
 
@@ -110,15 +114,15 @@ If you'd rather do it by hand, these are the same steps the script performs:
 4. **Bar**: Set the glassy background and `bar.layout.left` to `omarchy.menu` and `zml.active-window` in `~/.config/omarchy/shell.json`. Move other widgets to `right` and set `zml.clock` last. Remove `omarchy.workspaces`.
 5. **Dock**: Set position to `bottom`, background to `glassy`, and visibility to `always` via `omarchy dock`.
 6. **Keybindings**:
-    - Copy `hypr/hide-app.sh` to `~/.local/share/zml-cluj/hide-app.sh` (executable).
+    - Copy `hypr/hide-app.sh` to `~/.local/share/zml-omarchy/hide-app.sh` (executable).
     - Append `hypr/bindings.lua` and `hypr/snap-bindings.lua` to `~/.config/hypr/bindings.lua`.
     - Run `hyprctl reload`.
     - Append `hypr/looknfeel.lua` to `~/.config/hypr/looknfeel.lua`.
     - Copy `hypr/zml-perf.lua` to `~/.config/hypr/` and add `require("hypr.zml-perf")` to `~/.config/hypr/hyprland.lua`.
     - Append `hypr/input.lua` to `~/.config/hypr/input.lua`.
     - Install Inter font and set `font-name` to `Inter 9` via `gsettings`.
-    - Copy `uwsm/20-zml-cluj-font` to `~/.config/uwsm/env.d/`.
-    - Extract `macOS` cursor to `~/.local/share/icons/`, set via `gsettings`, copy `uwsm/21-zml-cluj-cursor` to `~/.config/uwsm/env.d/`, and run `hyprctl setcursor macOS 24`.
+    - Copy `uwsm/20-zml-omarchy-font` to `~/.config/uwsm/env.d/`.
+    - Extract `macOS` cursor to `~/.local/share/icons/`, set via `gsettings`, copy `uwsm/21-zml-omarchy-cursor` to `~/.config/uwsm/env.d/`, and run `hyprctl setcursor macOS 24`.
     - Extract WhiteSur themes to `~/.themes/`, copy `hooks/whitesur-gtk.sh` to `~/.config/omarchy/hooks/theme-set.d/`, and run it.
 7. **Windows & Text**: Run `omarchy hyprland corners rounded`, `omarchy hyprland workspace layout default floating`, and `omarchy display text size 13`.
 8. **Apply**: Run `omarchy theme set glass-coast`, `omarchy icons set squircle`, and `omarchy restart shell`.
@@ -151,7 +155,7 @@ If you'd rather do it by hand, these are the same steps the script performs:
 With `--whitesur`, the installer:
 
 1. Downloads [WhiteSur](https://github.com/vinceliuice/WhiteSur-icon-theme) and installs it for your user only (`~/.local/share/icons`, about 200 MB, no root needed).
-2. Builds an Omarchy icon set with `icons/make_whitesur.py` and switches to it (`omarchy icons set whitesur`). Only system apps get WhiteSur icons: Omarchy's own apps (Files → Finder, Write, Calculator, cliamp → music player, Agent → brain, Game Vibes…) and system utilities (disks, printers). Every other app (Chrome, Spotify, Slack…) keeps the icon its developer made. The dock's Browser and Terminal show the default browser's and terminal's own icons; run the script again after changing either default. Every icon in the set, WhiteSur's or the app's own, is drawn at the same visible size (206 of 256 px, like macOS), so all dock icons line up and leave room for the dots. A systemd user unit (`zml-cluj-icons.path`) watches the application directories and redraws the set about ten seconds after an app is installed or removed, so a new app's icon joins it on its own. `./uninstall.sh` removes the unit.
+2. Builds an Omarchy icon set with `icons/make_whitesur.py` and switches to it (`omarchy icons set whitesur`). Only system apps get WhiteSur icons: Omarchy's own apps (Files → Finder, Write, Calculator, cliamp → music player, Agent → brain, Game Vibes…) and system utilities (disks, printers). Every other app (Chrome, Spotify, Slack…) keeps the icon its developer made. The dock's Browser and Terminal show the default browser's and terminal's own icons; run the script again after changing either default. Every icon in the set, WhiteSur's or the app's own, is drawn at the same visible size (206 of 256 px, like macOS), so all dock icons line up and leave room for the dots. A systemd user unit (`zml-omarchy-icons.path`) watches the application directories and redraws the set about ten seconds after an app is installed or removed, so a new app's icon joins it on its own. `./uninstall.sh` removes the unit.
 3. Installs `hooks/whitesur-icons.sh` as a `theme-set` hook. It makes GTK and Qt apps use WhiteSur-light (light themes) or WhiteSur-dark (dark themes). Omarchy sets Adwaita on every theme switch, so the hook puts WhiteSur back each time.
 
 Switch between icon sets at any time with `omarchy icons set squircle` or `omarchy icons set whitesur`. To pick different WhiteSur icons for system apps, edit `SYSTEM` in `icons/make_whitesur.py`, then run it again and `omarchy icons set whitesur`.
@@ -178,10 +182,10 @@ Change what each does in `~/.config/solaar/rules.yaml`, then restart Solaar (`pk
 
 ## Font
 
-macOS uses SF Pro at 13 points, which on a non-Retina screen is 13 pixels. SF Pro's license only allows it on Apple devices, so zml-cluj uses [Inter](https://rsms.me/inter/), the open font closest to it, at the same size:
+macOS uses SF Pro at 13 points, which on a non-Retina screen is 13 pixels. SF Pro's license only allows it on Apple devices, so zml-omarchy uses [Inter](https://rsms.me/inter/), the open font closest to it, at the same size:
 
 - **Apps (GTK, Chrome's interface):** `Inter 9`. Omarchy's text size 13 scales GTK text by 1.09, so 9pt comes out at about 13px.
-- **Shell menus, popups, the app switcher, the menu bar app name and the clock:** Inter, through `OMARCHY_MENU_FONT` (`uwsm/20-zml-cluj-font`, read at login). The clock is `zml.clock`, a copy of Omarchy's clock that uses this font.
+- **Shell menus, popups, the app switcher, the menu bar app name and the clock:** Inter, through `OMARCHY_MENU_FONT` (`uwsm/20-zml-omarchy-font`, read at login). The clock is `zml.clock`, a copy of Omarchy's clock that uses this font.
 - **Terminals and the rest of the bar:** the Omarchy shell draws its bar in the `monospace` font (JetBrains Mono), and has no setting to change that without changing terminals too, so the other bar widgets keep it.
 
 Restart Chrome and other open apps to see the new font in them.
@@ -221,6 +225,7 @@ This removes the plugins, the icon set, the keybinding, mouse and terminal block
 
 ```
 install.sh / uninstall.sh
+migrate.sh            moves an old zml-cluj install to the zml-omarchy name
 themes/glass-coast/   colors.toml, wallpapers.txt (sources), backgrounds/0-desert.jpg (default wallpaper)
 themes/clean-slate/   colors.toml, wallpapers.txt (sources)
 icons/make_squircle.py   builds the Squircle icon set from Omarchy's Papercraft templates
@@ -247,8 +252,8 @@ terminal/commands.tsv        the commands, parameters and shortcuts they show; a
 terminal/bashrc.block        the block appended to ~/.bashrc
 terminal/tests/              run each *.test.sh with bash
 whatsapp/                    OmaWhatsApp and the build of its wacli (--whatsapp)
-uwsm/20-zml-cluj-font        OMARCHY_MENU_FONT=Inter for the shell's menus and zml widgets
-uwsm/21-zml-cluj-cursor      XCURSOR_THEME=macOS for every app
+uwsm/20-zml-omarchy-font        OMARCHY_MENU_FONT=Inter for the shell's menus and zml widgets
+uwsm/21-zml-omarchy-cursor      XCURSOR_THEME=macOS for every app
 hypr/input.lua               mouse block appended to ~/.config/hypr/input.lua
 hypr/autostart.lua           Solaar autostart block (--mx-master)
 solaar/rules.yaml            MX Master 3S gesture button and gestures (--mx-master)

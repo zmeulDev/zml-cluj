@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # System line and commands shown when foot opens: terminal/welcome.bash
 source "$(dirname "${BASH_SOURCE[0]}")/lib.bash"
-export XDG_STATE_HOME="$TMP/state"; mkdir -p "$XDG_STATE_HOME/zml-cluj"
+export XDG_STATE_HOME="$TMP/state"; mkdir -p "$XDG_STATE_HOME/zml-omarchy"
 unset TMUX HERDR_ENV ZML_TERMINAL_FORCE
 source "$TERMINAL_DIR/welcome.bash"
 mem() { printf 'MemTotal: %s kB\nMemFree: 1 kB\nMemAvailable: %s kB\n' "$1" "$2" >"$TMP/mem"; _zml_mem "$TMP/mem"; }
@@ -95,5 +95,5 @@ low="$(w 100 20)"; hasnt "low window: no big name" "$low" "╭─╮"; has "low 
 has "12 rows: commands still fit" "$(w 100 12)" "find a file"; tiny="$(w 100 8)"; has "very low: values" "$tiny" "Memory "; hasnt "very low: no folders" "$tiny" "Documents"; hasnt "very low: no commands" "$tiny" "find a file"
 eq "leaves room for the prompt" "$(( $(w 100 24 | wc -l) <= 21 && $(w 40 24 | wc -l) <= 21 && $(w 40 15 | wc -l) <= 12 ))" 1
 cd "$TMP/none_"; eq "no double blank lines" "$(w 100 40 | cat -s)" "$(w 100 40)"; cd "$TMP"
-touch "$XDG_STATE_HOME/zml-cluj/terminal-welcome-off"; eq "welcome off" "$(_zml_welcome)" ""
+touch "$XDG_STATE_HOME/zml-omarchy/terminal-welcome-off"; eq "welcome off" "$(_zml_welcome)" ""
 finish

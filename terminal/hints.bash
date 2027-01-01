@@ -248,7 +248,7 @@ _zml_hints_off() {
 }
 
 hints() {
-  local off=${XDG_STATE_HOME:-$HOME/.local/state}/zml-cluj/terminal-hints-off
+  local off=${XDG_STATE_HOME:-$HOME/.local/state}/zml-omarchy/terminal-hints-off
   case "$#$1" in
     1on) rm -f "$off"; _zml_hints_on ;;
     1off) mkdir -p "${off%/*}"; : >"$off"; _zml_hints_off ;;

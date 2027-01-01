@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# zml-cluj: redraw the WhiteSur icon set after an app is installed or removed,
+# zml-omarchy: redraw the WhiteSur icon set after an app is installed or removed,
 # so a new app's icon is drawn at the same size as the rest (make_whitesur.py).
-# Run by zml-cluj-icons.service, which zml-cluj-icons.path starts when an
+# Run by zml-omarchy-icons.service, which zml-omarchy-icons.path starts when an
 # application directory changes.
 set -euo pipefail
 
@@ -13,5 +13,5 @@ sleep 10
 # Omarchy's own, which an install doesn't change.
 [[ $(omarchy-icons-current --id 2>/dev/null) == whitesur ]] || exit 0
 
-python3 -I "$HOME/.local/share/zml-cluj/make_whitesur.py" >/dev/null
+python3 -I "$HOME/.local/share/zml-omarchy/make_whitesur.py" >/dev/null
 omarchy icons set whitesur >/dev/null

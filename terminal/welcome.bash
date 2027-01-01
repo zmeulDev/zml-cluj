@@ -228,7 +228,7 @@ _zml_in_foot() {
 }
 
 _zml_welcome() {
-  [[ -e ${XDG_STATE_HOME:-$HOME/.local/state}/zml-cluj/terminal-welcome-off ]] && return 0
+  [[ -e ${XDG_STATE_HOME:-$HOME/.local/state}/zml-omarchy/terminal-welcome-off ]] && return 0
   _zml_in_foot || return 0
   local cols=${COLUMNS:-80} lines=${LINES:-24} block used=0 i
   _zml_version

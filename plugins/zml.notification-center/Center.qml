@@ -30,7 +30,7 @@ Item {
   property string omarchyPath: Quickshell.env("OMARCHY_PATH") || "/usr/share/omarchy"
 
   readonly property string omarchyDir: Quickshell.env("HOME") + "/.local/state/omarchy/notifications"
-  readonly property string stateDir: Quickshell.env("HOME") + "/.local/state/zml-cluj"
+  readonly property string stateDir: Quickshell.env("HOME") + "/.local/state/zml-omarchy"
   readonly property string statePath: stateDir + "/notification-center.json"
 
   property bool opened: false

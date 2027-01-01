@@ -14,6 +14,6 @@ type_ "echo a b"; key Escape; eq "Esc alone changes nothing" "$(current)" "\$ ec
 key C-l; for i in {1..18}; do t send-keys Enter; done; sleep .4; type_ "cd "; eq "bottom of the window: line intact" "$(current)" "\$ cd"; has "bottom: list visible" "$(below)" "Documents"; key Tab; key Tab; eq "bottom: one prompt line" "$(screen | grep -c '^\$ cd')" 1; key Escape; fresh
 type_ "cd ../many/"; has "many: counted" "$(below)" "more"; key Tab; has "many: position" "$(below)" "1 of 120"; key BTab; has "many: the last page" "$(below)" "folder219"; fresh
 type_ "hints off"; key Enter; type_ "cd Do"; eq "hints off: no list" "$(below)" ""; key Tab; has "normal Tab" "$(screen)" "Downloads"; fresh; type_ "echo fine4"; key Enter; has "normal Enter" "$(screen)" $'\nfine4'
-rm -f "$TMP/home/.local/state/zml-cluj/terminal-hints-off"; start 80 6; type_ "cd "; eq "low window: line intact" "$(current)" "\$ cd"; eq "low window: one line" "$(screen | grep -c '^\$ cd')" 1
+rm -f "$TMP/home/.local/state/zml-omarchy/terminal-hints-off"; start 80 6; type_ "cd "; eq "low window: line intact" "$(current)" "\$ cd"; eq "low window: one line" "$(screen | grep -c '^\$ cd')" 1
 start 30 20; type_ "cd Documents/../Documents/../Do"; has "wrapped line: list below" "$(below)" "Downloads"; key Tab; key Tab; eq "wrapped: one list" "$(screen | grep -c 'Tab / ')" 1; key Enter; key Enter; type_ "pwd"; key Enter; has "wrapped: works" "$(screen | tr -d '\n')" "work/Downloads"
 finish

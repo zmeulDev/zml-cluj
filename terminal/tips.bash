@@ -30,7 +30,7 @@ _zml_tips_rows() { # text, description, kind, name; the first two are shown
 }
 
 tips() {
-  local off=${XDG_STATE_HOME:-$HOME/.local/state}/zml-cluj/terminal-welcome-off picked text desc kind name
+  local off=${XDG_STATE_HOME:-$HOME/.local/state}/zml-omarchy/terminal-welcome-off picked text desc kind name
   case "$#$1" in
     0) ;;
     1on) rm -f "$off"; return ;;

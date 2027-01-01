@@ -2,8 +2,8 @@
 # The searchable list: terminal/tips.bash
 source "$(dirname "${BASH_SOURCE[0]}")/lib.bash"; source "$TERMINAL_DIR/tests/screen.bash"
 start 90 24
-type_ "tips off"; key Enter; yes_ "tips off" test -e "$TMP/home/.local/state/zml-cluj/terminal-welcome-off"
-type_ "tips on"; key Enter; no_ "tips on" test -e "$TMP/home/.local/state/zml-cluj/terminal-welcome-off"
+type_ "tips off"; key Enter; yes_ "tips off" test -e "$TMP/home/.local/state/zml-omarchy/terminal-welcome-off"
+type_ "tips on"; key Enter; no_ "tips on" test -e "$TMP/home/.local/state/zml-omarchy/terminal-welcome-off"
 type_ "tips what"; key Enter; has "usage" "$(screen)" "Usage: tips [on|off]"
 key C-l; type_ "tips"; key Enter; sleep .6
 has "search prompt" "$(screen)" "Search:"; has "footer" "$(screen)" "Esc: close"
