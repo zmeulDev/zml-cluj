@@ -36,6 +36,7 @@ tips() {
   fi
   picked=$(_zml_tips_rows | fzf --ansi --exact --height='~60%' --reverse --no-sort --tabstop=3 \
     --delimiter=$'\t' --with-nth=1,2 --prompt='Search: ' \
+    --color='16,fg+:-1:bold,bg+:-1,gutter:-1,hl:4:underline,hl+:4:underline:bold,pointer:4,prompt:4:bold,info:8,border:8,separator:8,footer:8' \
     --footer="Enter: put it on the prompt (doesn't run it)   Esc: close") || return 0
   IFS=$'\t' read -r text desc kind name <<<"$picked"
   [[ $kind == cmd ]] && _zml_prefill "$name"

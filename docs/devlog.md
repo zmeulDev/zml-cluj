@@ -4,19 +4,35 @@ What was built for Omarchy in zml-cluj, and why: raw material for a YouTube
 video. Newest first. Every change gets an entry: what, why, what to show on
 camera, commits.
 
-## 2027-01-01 - Terminal: welcome and `tips` (design)
+## 2027-01-01 - Terminal: hints while typing, welcome and `tips`
 - **Starting point:** "I open foot and... nothing." The terminal looked empty,
   but most of what was missing was already installed and just invisible.
-- **Looked at:** two community dropdown/tab plugins, Omarchy's Quake console,
-  Herdr, the foot wiki and the Claude Code docs.
-- **Turning point:** a plain table of commands helped more than any new
-  feature, so the table goes into the terminal.
-- **Design:** system line, six commands on opening, searchable `tips`.
-- **To show:** an empty foot window, then the same window with the welcome.
-  Mockup: `docs/superpowers/previews/2027-01-01-terminal-welcome.png`.
-- **Changed in review:** the first mockup listed Claude Code commands. Dropped:
-  this is for everyone on Omarchy, so only universal commands stay.
-- **Status:** design approved, not built yet.
+- **Turning point 1:** a plain table of commands helped more than any new
+  feature, so the table went into the terminal (welcome and `tips`).
+- **Turning point 2:** what the user really wanted was to see, while typing,
+  what a command does and its parameters, in very few words.
+- **Rule:** only foot and what Omarchy ships. ble.sh, inshellisense and fish
+  were looked at and dropped. Claude Code commands were dropped too: universal
+  commands only.
+- **Built:** hints under the line, a system line and six commands on opening,
+  searchable `tips`, `hints off` / `tips off`, `--no-terminal`.
+- **How it was made:** Claude wrote the design, the plan and the tests; the
+  local model (muse1.5-coder-128k on the NAS, through `pi`) wrote the code in
+  six tasks, 3 to 9 minutes each (the first wasn't timed); Claude reviewed and
+  corrected it.
+- **Problems on the way:**
+  - The hint covered the line at the bottom of the window. Fix: make room first.
+  - Tab and Up lost their place. Fix: the first press gives the keys back to bash.
+  - One test was wrong, and the local model bent Backspace to satisfy it.
+    Reading the code caught it; the passing tests didn't.
+  - A damaged block in `~/.bashrc` could have cost the lines after it.
+- **To show on camera:** an empty foot window, then the new one; type `c`, `cp`,
+  `cp -r` slowly; drag the window narrow and wide; `tips`, type "folder", Enter.
+  Before: `previews/2027-01-01-terminal-welcome.png` (mockup). After:
+  `previews/2027-01-01-terminal-welcome-real.png`, in `docs/superpowers/`.
+- **Commits:** `git log --oneline master..terminal-welcome`.
+- **Known limits:** after a resize the hint is redrawn on the next key; pasted
+  text gets its hint on the next key; no hints in tmux, Herdr or vi mode.
 
 ## Earlier work, from the git history
 Dates and commits are from git. The "why" and the shots for these still need
