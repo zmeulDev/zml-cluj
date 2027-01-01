@@ -4,6 +4,15 @@ What was built for Omarchy in zml-cluj, and why: raw material for a YouTube
 video. Newest first. Every change gets an entry: what, why, what to show on
 camera, commits.
 
+## 2027-01-01 - App switcher: the chosen app gets the keyboard
+- **Found while filming:** opened with the MX Master button and confirmed with Enter,
+  the switcher brought the chosen window to the front, but typing still went to the
+  old one. With Super+Tab it worked.
+- **Why:** when the switcher closes, Hyprland focuses the previous window again. Our
+  own "focus this one" sometimes came before that and was lost.
+- **Fix:** the chosen window is focused once Hyprland says the switcher is gone.
+- **To show on camera:** thumb button, Enter, and the name in the bar changes.
+
 ## 2027-01-01 - The installer works on a fresh Omarchy
 - **Found while filming:** on a clean demo desktop `./install.sh` stopped at
   "plugin 'zml.app-switcher' is not known". On a computer where the plugins had

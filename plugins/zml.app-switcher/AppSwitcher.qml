@@ -61,6 +61,7 @@ Item {
       else root.move(step)
       return
     }
+    root.chosen = null
     root.opened = true
     root.loading = true
     root.apps = []
@@ -116,9 +117,23 @@ Item {
     if (list.length > 1) root.move(steps)
   }
 
+  // Closing the switcher makes Hyprland focus the previous window again, and
+  // that may come after a focus sent right away. So the chosen window is
+  // focused once Hyprland says that the switcher is gone. Only then is the
+  // plugin hidden, because the shell unloads it on hide.
+  property var chosen: null
+
   function commit() {
-    var app = root.apps[root.selectedIndex]
-    root.dismiss()
+    root.chosen = root.apps[root.selectedIndex] || null
+    if (!root.chosen) return root.dismiss()
+    root.close()
+    closeFallback.restart()
+  }
+
+  function focusChosen() {
+    var app = root.chosen
+    root.chosen = null
+    closeFallback.stop()
     if (!app) return
     var target = "window = \"address:" + app.address + "\""
     if (app.minimized) {
@@ -129,6 +144,21 @@ Item {
     }
     Hyprland.dispatch("hl.dsp.focus({ " + target + " })")
     Hyprland.dispatch("hl.dsp.window.alter_zorder({ mode = \"top\", " + target + " })")
+    root.dismiss()
+  }
+
+  Connections {
+    target: Hyprland
+    function onRawEvent(event) {
+      if (root.chosen && event.name === "closelayer" && event.data === "omarchy-app-switcher") root.focusChosen()
+    }
+  }
+
+  // In case the event never comes.
+  Timer {
+    id: closeFallback
+    interval: 400
+    onTriggered: root.focusChosen()
   }
 
   Process {
