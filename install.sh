@@ -351,7 +351,7 @@ if (( SET_TERMINAL )); then
 fi
 if (( SET_TERMINAL && ! DRY_RUN )); then
   mkdir -p "$HOME/.local/share/zml-cluj/terminal"
-  for f in init.bash welcome.bash hints.bash tips.bash commands.tsv; do
+  for f in init.bash welcome.bash hints.bash paths.bash tips.bash commands.tsv; do
     install -m 644 "$REPO/terminal/$f" "$HOME/.local/share/zml-cluj/terminal/$f"
   done
   touch "$BASHRC"

@@ -132,3 +132,24 @@ in a throwaway spike and works, so nothing is installed.
 - The full list of tips. Each entry is checked against the installed version
   before it goes in; destructive commands say so.
 - Spacing and exact wording, after a look on screen.
+
+## Folders and files while typing a path
+
+    ~ ❯ cd ~/.config/omarchy/plugins
+    branding   extensions   icons      themed
+    defaults   hooks       [plugins]   themes
+    Tab / arrows move   Enter open   Esc close
+
+- After a command that takes a path, what can come next appears under the hint,
+  side by side, folders first. `cd`, `mkdir`, `rmdir` and `find` show only
+  folders. Letters shorten the list; upper and lower case don't matter.
+- The full name of a folder shows what is inside it, even without the last `/`.
+- Tab or Down enters the list and the line follows the choice. Enter takes it
+  (a folder then shows its contents); Enter again runs the command. Esc brings
+  back what you typed. Typing goes on from the choice.
+- With a single match, Tab takes it at once.
+- Hidden ones appear only after typing the dot.
+- At most five rows; the rest is counted, and moving on shows it.
+- Up searches the history as before, until you are in the list.
+- Approaches: side by side (picked by the user) or one under the other (easier
+  for long names, but shows only a few). Foot only, no other programs.
