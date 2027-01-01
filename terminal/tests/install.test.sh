@@ -23,6 +23,12 @@ run uninstall.sh "$H" 0 1 && pass "uninstalling twice is fine" || fail "uninstal
 H="$TMP/b"; mkdir -p "$H/dots" "$H/backup"; echo 'alias p=python' >"$H/dots/bashrc"; ln -s dots/bashrc "$H/.bashrc"
 run install.sh "$H" 0 1; yes_ "a linked .bashrc stays a link" test -L "$H/.bashrc"; eq "its target gets the block" "$(blocks "$H/dots/bashrc")" 1
 run uninstall.sh "$H" 0 1; yes_ "still a link after uninstall" test -L "$H/.bashrc"; eq "target clean" "$(blocks "$H/dots/bashrc")" 0
+for s in install.sh uninstall.sh; do
+  H="$TMP/d-$s"; mkdir -p "$H/backup"; { head -3 "$TERMINAL_DIR/bashrc.block"; echo 'alias keep=me'; } >"$H/.bashrc"
+  run "$s" "$H" 0 1; has "$s: a block missing its last line doesn't eat your lines" "$(cat "$H/.bashrc")" "alias keep=me"
+  eq "$s: and no double block" "$(( $(grep -c '^\[\[ \$- == .*terminal/init.bash' "$H/.bashrc") <= 1 ))" 1
+done
+has "backup follows a link" "$(grep 'BASHRC.*BACKUP' "$REPO_DIR/install.sh")" "cp -pL"
 H="$TMP/c"; mkdir -p "$H/backup"; run install.sh "$H" 0 1; eq "no .bashrc yet: created" "$(blocks "$H/.bashrc")" 1
 has "--help lists the flag" "$("$REPO_DIR/install.sh" --help)" "--no-terminal"; has "--help is whole" "$("$REPO_DIR/install.sh" --help)" "see uninstall.sh"
 finish

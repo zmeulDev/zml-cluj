@@ -43,6 +43,7 @@ eq "styled lines say the same" "$(printf '%s\n' "${_ZML_HINT_ANSI[@]}" | plain)"
 bold=$'\e[1;34m'
 has "typed -r stands out" "${_ZML_HINT_ANSI[1]}" "${bold}-r"; has "typed -i, in -ri" "${_ZML_HINT_ANSI[1]}" "${bold}-i"
 hasnt "-v doesn't" "${_ZML_HINT_ANSI[1]}" "${bold}-v"
+_zml_hint "cp --verbose x" 80; hasnt "a long option isn't a group of short ones" "${_ZML_HINT_ANSI[1]}" "${bold}-r"
 _zml_hint "git commit" 80; has "typed action" "${_ZML_HINT_ANSI[1]}" "${bold}commit"; hasnt "other action" "${_ZML_HINT_ANSI[1]}" "${bold}status"
 start=${EPOCHREALTIME/./}; for i in {1..200}; do _zml_hint "cp -r" 80; _zml_hint c 80; done; took=$(( (${EPOCHREALTIME/./} - start) / 400 ))
 (( took < 3000 )) && pass "fast: ${took} us" || fail "slow: ${took} us per hint"
